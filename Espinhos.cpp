@@ -11,7 +11,7 @@ const sf::Vector2f TAMANHO_PADRAO_ESPINHOS(91.f, 82.f);
 }
 
 Espinhos::Espinhos(sf::Vector2f baseEsquerda)
-    : Obstaculo(baseEsquerda, true)
+    : Obstaculo(baseEsquerda, false)
 {
     sf::RectangleShape* figura = new sf::RectangleShape(
         TAMANHO_PADRAO_ESPINHOS);
@@ -49,9 +49,7 @@ void Espinhos::executar()
 
 void Espinhos::obstaculizar(Jogador* p)
 {
-    if (p) {
-        p->receberDano();
-    }
+    resolverColisaoPlataforma(p);
 }
 
 void Espinhos::salvar()

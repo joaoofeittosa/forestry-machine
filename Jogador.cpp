@@ -75,8 +75,7 @@ void Jogador::mover()
     sf::Keyboard::Key cima  = segundo ? sf::Keyboard::Key::W     : sf::Keyboard::Key::Up;
     sf::Keyboard::Key baixo = segundo ? sf::Keyboard::Key::S     : sf::Keyboard::Key::Down;
 
-    const bool teclaPulo = sf::Keyboard::isKeyPressed(cima) ||
-        (!segundo && sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter));
+    const bool teclaPulo = sf::Keyboard::isKeyPressed(cima);
     const bool iniciouPulo = teclaPulo && !cimaPressionada && estavaNoChao;
     if (iniciouPulo) {
         velocidade.y = -IMPULSO_PULO;

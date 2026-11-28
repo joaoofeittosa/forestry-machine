@@ -36,6 +36,7 @@ public:
     void mostrar();
     void processarEventos();
     bool janelaAberta() const;
+    void solicitarFoco();
     void fechar();
     sf::Vector2i getPosicaoMouse() const;
     void desenharObjeto(const sf::Drawable& d);

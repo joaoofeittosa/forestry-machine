@@ -67,7 +67,8 @@ void FaseFloresta::criarObstaculo() {
     }
 
     const float linhaDoChao = static_cast<float>(tamanhoJanela.y) - 40.f;
-    incluirEntidade(new Espinhos(sf::Vector2f(400.f * escalaX, linhaDoChao)));
+    incluirEntidade(new Espinhos(
+        sf::Vector2f(400.f * escalaX, linhaDoChao)));
 }
 
 void FaseFloresta::criarInimigos() {

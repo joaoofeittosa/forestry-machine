@@ -10,6 +10,7 @@ class Jogador;
 class Obstaculo : public Entidade {
 protected:
     bool dano;
+    void resolverColisaoPlataforma(Jogador* p);
 
 public:
     explicit Obstaculo(

@@ -67,6 +67,10 @@ bool Gerenciador_Grafico::janelaAberta() const
     return obj.isOpen();
 }
 
+void Gerenciador_Grafico::solicitarFoco()
+{
+    obj.requestFocus();
+}
 
 void Gerenciador_Grafico::fechar()
 {
