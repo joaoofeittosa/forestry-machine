@@ -2,7 +2,8 @@
 
 #include "Gnomo.hpp"
 #include "Mineiro.hpp"
-#include "Plataforma.hpp"
+#include "Rocha.hpp"
+#include "Espinhos.hpp"
 #include <algorithm>
 #include <iostream>
 
@@ -48,24 +49,25 @@ void FaseFloresta::criarCenario() {
 
 void FaseFloresta::criarObstaculo() {
     const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
-    const float escalaX = static_cast<float>(tamanhoJanela.x) / 1254.f;
-    const float escalaY = static_cast<float>(tamanhoJanela.y) / 690.f;
+    const float escalaX = static_cast<float>(tamanhoJanela.x) / 1250.f;
+    const float escalaY = static_cast<float>(tamanhoJanela.y) / 700.f;
     const sf::Vector2f posicoesReferencia[] = {
-        sf::Vector2f(151.f, 511.f),
-        sf::Vector2f(322.f, 421.f),
-        sf::Vector2f(487.f, 300.f),
-        sf::Vector2f(690.f, 421.f),
-        sf::Vector2f(849.f, 313.f),
-        sf::Vector2f(968.f, 225.f),
-        sf::Vector2f(1075.f, 400.f)
+        sf::Vector2f(250.f, 500.f),
+        sf::Vector2f(450.f, 400.f),
+        sf::Vector2f(700.f, 400.f),
+        sf::Vector2f(850.f, 250.f),
+        sf::Vector2f(1100.f, 300.f)
     };
 
     for (const sf::Vector2f& referencia : posicoesReferencia) {
         const sf::Vector2f posicao(
             referencia.x * escalaX,
             referencia.y * escalaY);
-        incluirEntidade(new Plataforma(posicao, 50));
+        incluirEntidade(new Rocha(posicao, 50));
     }
+
+    const float linhaDoChao = static_cast<float>(tamanhoJanela.y) - 40.f;
+    incluirEntidade(new Espinhos(sf::Vector2f(400.f * escalaX, linhaDoChao)));
 }
 
 void FaseFloresta::criarInimigos() {

@@ -86,26 +86,51 @@ bool GerenciadorColisoes::verificarColisao(
 
     const sf::FloatRect limites1 = pe1->getFigura()->getGlobalBounds();
     const sf::FloatRect limites2 = pe2->getFigura()->getGlobalBounds();
-    if (limites1.findIntersection(limites2).has_value()) {
-        return true;
-    }
-
     const Jogador* jogador = dynamic_cast<const Jogador*>(pe1);
     const Obstaculo* obstaculo = dynamic_cast<const Obstaculo*>(pe2);
-    if (!jogador || !obstaculo || jogador->getVelocidade().y <= 0.f) {
-        return false;
+    if (jogador && obstaculo) {
+        const sf::FloatRect atual = jogador->getLimitesVisuais();
+        const sf::FloatRect anterior = jogador->getLimitesVisuaisAnteriores();
+        const float esquerda = limites2.position.x;
+        const float direita = esquerda + limites2.size.x;
+        const float topo = limites2.position.y;
+        const float base = topo + limites2.size.y;
+        const float peAnterior = anterior.position.y + anterior.size.y;
+        const float peAtual = atual.position.y + atual.size.y;
+        const float direitaAnterior = anterior.position.x + anterior.size.x;
+        const float direitaAtual = atual.position.x + atual.size.x;
+        const bool sobrepoeHorizontalmente =
+            atual.position.x < direita && direitaAtual > esquerda;
+        const bool sobrepoeVerticalmente =
+            atual.position.y < base && peAtual >= topo - 1.f;
+        const sf::Vector2f velocidade = jogador->getVelocidade();
+
+        const bool cruzouTopo =
+            velocidade.y >= 0.f
+            && peAnterior <= topo + 1.f
+            && peAtual >= topo - 1.f
+            && sobrepoeHorizontalmente;
+        const bool cruzouBase =
+            velocidade.y < 0.f
+            && anterior.position.y >= base
+            && atual.position.y <= base
+            && sobrepoeHorizontalmente;
+        const bool cruzouLadoEsquerdo =
+            velocidade.x > 0.f
+            && direitaAnterior <= esquerda
+            && direitaAtual >= esquerda
+            && sobrepoeVerticalmente;
+        const bool cruzouLadoDireito =
+            velocidade.x < 0.f
+            && anterior.position.x >= direita
+            && atual.position.x <= direita
+            && sobrepoeVerticalmente;
+
+        return cruzouTopo || cruzouBase
+            || cruzouLadoEsquerdo || cruzouLadoDireito;
     }
 
-    const float topoObstaculo = limites2.position.y;
-    const float peAnterior = jogador->getYAnterior() + limites1.size.y;
-    const float peAtual = limites1.position.y + limites1.size.y;
-    const bool cruzouTopo =
-        peAnterior <= topoObstaculo && peAtual >= topoObstaculo;
-    const bool sobrepoeHorizontalmente =
-        limites1.position.x < limites2.position.x + limites2.size.x
-        && limites1.position.x + limites1.size.x > limites2.position.x;
-
-    return cruzouTopo && sobrepoeHorizontalmente;
+    return limites1.findIntersection(limites2).has_value();
 }
 
 void GerenciadorColisoes::tratarColisoesJogsObstacs()

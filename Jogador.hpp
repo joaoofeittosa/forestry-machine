@@ -12,6 +12,11 @@ private:
     bool noChao;
     bool cimaPressionada;
     float yAnterior;
+    float xAnterior;
+    float tempoInvulnerabilidade;
+    static const float DESLOCAMENTO_VISUAL_X;
+    static const float DESLOCAMENTO_VISUAL_Y;
+    static const float DURACAO_INVULNERABILIDADE;
     sf::Texture textura;
     sf::RectangleShape figuraVisual;
     static const float VELOCIDADE;
@@ -29,7 +34,10 @@ public:
     void salvar();
     void mover() override;
     void setNoChao(bool valor);
+    void receberDano();
     float getYAnterior() const;
+    sf::FloatRect getLimitesVisuais() const;
+    sf::FloatRect getLimitesVisuaisAnteriores() const;
 };
 
 }
