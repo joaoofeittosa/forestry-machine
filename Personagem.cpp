@@ -1,7 +1,7 @@
-#include "Personagem.h"
+#include "Personagem.hpp"
 
 
-namespace ruinas {
+namespace forestry {
 
 
 Personagem::Personagem(sf::Vector2f posicao, int vidas) :

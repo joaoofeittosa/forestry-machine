@@ -1,28 +1,9 @@
-/*#include "ruinas/Entity.h"
-namespace ruinas {
+
+#include "Gerenciador_grafico.hpp"
+#include "Ente.hpp"
 
 
-Entity::Entity(sf::Vector2f p):position_(p)
-{
-
-
-}
-
-
-void Entity::damage(int amount)
-{
-    health_-=amount; if(health_<=0) alive_=false;
-}
-
-
-}*/
-
-
-#include "Ente.h"
-#include "Gerenciador_Grafico.h"
-
-
-namespace ruinas {
+namespace forestry {
 
 
 Gerenciador_Grafico* Ente::pGG = nullptr;

@@ -1,9 +1,10 @@
-#include "Jogo.h"
+#include "Jogo.hpp"
+#include <SFML/Graphics.hpp>
 
 
 int main()
 {
-    ruinas::Jogo jogo;
+    forestry::Jogo jogo;
     jogo.executar();
     return 0;
 }

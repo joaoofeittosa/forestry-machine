@@ -1,9 +1,13 @@
-#pragma once
+#ifndef GERENCIADOR_GRAFICO_HPP
+#define GERENCIADOR_GRAFICO_HPP
+
 #include <SFML/Graphics.hpp>
+#include <SFML/Window.hpp>
+#include <SFML/System.hpp>
 #include <string>
 
 
-namespace ruinas {
+namespace forestry {
 
 
 class Ente;
@@ -19,7 +23,7 @@ private:
 public:
     Gerenciador_Grafico(unsigned int largura = 1280,
                         unsigned int altura = 720,
-                        const std::string& titulo = "Ruinas");
+                         const std::string& titulo = "Forestry-Machine");
     ~Gerenciador_Grafico();
 
 
@@ -27,13 +31,19 @@ public:
 
 
     float getDeltaTime() const;
+    sf::Vector2u getTamanhoJanela() const;
     void limpar();
     void mostrar();
     void processarEventos();
     bool janelaAberta() const;
     void fechar();
+    sf::Vector2i getPosicaoMouse() const;
+    void desenharObjeto(const sf::Drawable& d);
+
+    
 };
 
 
 }
 
+#endif
