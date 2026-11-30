@@ -281,6 +281,20 @@ void Jogo::retomarPartida()
     pausado = false;
 }
 
+void Jogo::reiniciarPartida()
+{
+    if (!jogando || !pFase || !pJog1) {
+        std::cerr << "Jogo: nao ha uma partida para reiniciar."
+                  << std::endl;
+        return;
+    }
+
+    const bool doisJogadores = pJog2 != nullptr;
+    const bool faseCaverna =
+        dynamic_cast<FaseCaverna*>(pFase) != nullptr;
+    iniciarPartida(doisJogadores, faseCaverna);
+}
+
 void Jogo::retornarMenu()
 {
     limparPartida();
@@ -294,6 +308,8 @@ void Jogo::executar()
 
         if (!jogando) {
             pMenu->executar();
+            antPausa =
+                sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
         } else {
             const sf::Vector2u tamanhoJanela = GG.getTamanhoJanela();
             pChao->definirLimites(
@@ -303,12 +319,10 @@ void Jogo::executar()
                 static_cast<float>(tamanhoJanela.y));
 
             const bool teclaPausa =
-                sf::Keyboard::isKeyPressed(sf::Keyboard::Key::P);
-            if (teclaPausa && !antPausa) {
-                pausado = !pausado;
-                if (pausado) {
-                    pMenu->mostrarPausa();
-                }
+                sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
+            if (!pausado && teclaPausa && !antPausa) {
+                pausado = true;
+                pMenu->mostrarPausa();
             }
             antPausa = teclaPausa;
 

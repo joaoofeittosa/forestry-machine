@@ -1,7 +1,5 @@
 LAU	2700
+lau	2700
 Equipe	2500
-Equipe	1700
-Equipe	1600
-Equipe	1600
-Equipe	1300
-laura	800
+ana	2200
+Equipe	1900

@@ -1,5 +1,6 @@
 #include "Gerenciador_grafico.hpp"
 #include "Ente.hpp"
+#include <cmath>
 #include <optional>
 
 
@@ -67,6 +68,11 @@ sf::Vector2u Gerenciador_Grafico::getTamanhoJanela() const
     return obj.getSize();
 }
 
+sf::Vector2f Gerenciador_Grafico::getTamanhoVista() const
+{
+    return obj.getView().getSize();
+}
+
 bool Gerenciador_Grafico::janelaAberta() const
 {
     return obj.isOpen();
@@ -88,7 +94,11 @@ void Gerenciador_Grafico::desenharObjeto(const sf::Drawable& d)
 
 sf::Vector2i Gerenciador_Grafico::getPosicaoMouse() const
 {
-    return sf::Mouse::getPosition(obj);
+    const sf::Vector2i posicaoPixel = sf::Mouse::getPosition(obj);
+    const sf::Vector2f posicaoVista = obj.mapPixelToCoords(posicaoPixel);
+    return sf::Vector2i(
+        static_cast<int>(std::lround(posicaoVista.x)),
+        static_cast<int>(std::lround(posicaoVista.y)));
 }
 
 std::vector<char32_t> Gerenciador_Grafico::consumirTextoDigitado()

@@ -59,13 +59,16 @@ private:
     void ajustarTexto(sf::Text& t, float larguraMax);
     void estilizarTexto(sf::Text& t, sf::Color cor, float contorno);
     void centralizarTexto(sf::Text& t, float cx, float cy);
+    void desenharPlaca(float largura, float altura);
     void desenharPainel(float largura, float altura, bool fundoCaverna);
     void desenharResultado(float largura, float altura);
     void desenharLista(
         float largura, float altura,
-        const std::vector<std::string>& opcoes);
+        const std::vector<std::string>& opcoes,
+        bool sobreJogo = false);
     void confirmarPrincipal();
     void confirmarSelecao();
+    void confirmarPausa();
     void carregarPontuacoes();
     bool salvarPontuacao();
     void confirmarNome();

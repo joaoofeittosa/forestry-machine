@@ -61,6 +61,7 @@ public:
     bool carregarPartida();
     bool salvarPartida();
     void retomarPartida();
+    void reiniciarPartida();
     void retornarMenu();
     void iniciarFaseCaverna();
     void sair();

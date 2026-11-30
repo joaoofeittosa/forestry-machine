@@ -71,8 +71,7 @@ void Jogador::desenhar()
         const float alturaMoldura = 54.f;
         const float alturaBarra = 18.f;
         const float margem = 20.f;
-        const float larguraJanela =
-            static_cast<float>(pGG->getTamanhoJanela().x);
+        const float larguraJanela = pGG->getTamanhoVista().x;
         const float posX = segundo
             ? std::max(margem, larguraJanela - larguraMoldura - margem)
             : margem;

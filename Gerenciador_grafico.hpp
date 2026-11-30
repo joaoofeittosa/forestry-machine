@@ -33,6 +33,7 @@ public:
 
     float getDeltaTime() const;
     sf::Vector2u getTamanhoJanela() const;
+    sf::Vector2f getTamanhoVista() const;
     void limpar();
     void mostrar();
     void processarEventos();
