@@ -39,9 +39,9 @@ private:
     sf::RectangleShape fundo;
     sf::RectangleShape fundoVitoria;
     std::optional<sf::Sprite> placa;
-    std::optional<sf::Sprite> botoes[4];
+    std::optional<sf::Sprite> botoes[3];
     std::optional<sf::Text> titulo;
-    std::optional<sf::Text> rotulos[4];
+    std::optional<sf::Text> rotulos[3];
 
     int selecionada;
     bool doisJogadoresSelecionado;

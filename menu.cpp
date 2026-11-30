@@ -182,8 +182,7 @@ Menu::Menu(Jogo* pJ) :
         placa.emplace(texPlaca);
         botoes[0].emplace(texPlay);
         botoes[1].emplace(texPlay);
-        botoes[2].emplace(texPlay);
-        botoes[3].emplace(texX);
+        botoes[2].emplace(texX);
     }
 
     if (temFonte) {
@@ -195,8 +194,8 @@ Menu::Menu(Jogo* pJ) :
         titulo->setOutlineColor(contorno);
         titulo->setOutlineThickness(3.f);
 
-        const char* nomes[] = {"Jogar", "Ranking", "Carregar", "Sair"};
-        for (int i = 0; i < 4; i++) {
+        const char* nomes[] = {"Jogar", "Ranking", "Sair"};
+        for (int i = 0; i < 3; i++) {
             rotulos[i].emplace(fonte, nomes[i], 24);
             rotulos[i]->setOutlineColor(contorno);
             rotulos[i]->setOutlineThickness(2.f);
@@ -260,13 +259,7 @@ void Menu::posicionar(float largura, float altura)
         centralizarTexto(*titulo, cx, topo + ph * 0.30f);
     }
 
-    if (temFonte && pJogo && !pJogo->temPartidaSalva()) {
-        rotulos[2]->setString("Carregar (indisponivel)");
-    } else if (temFonte) {
-        rotulos[2]->setString("Carregar");
-    }
-
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         float yBotao = primeiroBotaoY + i * espacamentoVertical;
 
         if (texturasOk) {
@@ -310,15 +303,6 @@ void Menu::confirmarPrincipal()
             selecionada = 0;
             break;
         case 2:
-            if (pJogo->temPartidaSalva()) {
-                if (pJogo->carregarPartida()) {
-                    erroPersistencia.clear();
-                } else {
-                    erroPersistencia = "Falha ao carregar o save.";
-                }
-            }
-            break;
-        case 3:
             pJogo->sair();
             break;
     }
@@ -740,10 +724,10 @@ void Menu::executar()
     if (estado == Estado::Principal) {
         posicionar(largura, altura);
         if (cima && !antEsq) {
-            selecionada = (selecionada + 3) % 4;
+            selecionada = (selecionada + 2) % 3;
         }
         if (baixo && !antDir) {
-            selecionada = (selecionada + 1) % 4;
+            selecionada = (selecionada + 1) % 3;
         }
 
         const sf::Vector2i mouse = pGG->getPosicaoMouse();
@@ -751,7 +735,7 @@ void Menu::executar()
             static_cast<float>(mouse.x),
             static_cast<float>(mouse.y));
         if (texturasOk && mouse != antMouse) {
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < 3; ++i) {
                 if (botoes[i]->getGlobalBounds().contains(posMouse)) {
                     selecionada = i;
                 }
@@ -760,7 +744,7 @@ void Menu::executar()
 
         bool confirmou = confirma && !antEnter;
         if (texturasOk && clique && !antClique) {
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < 3; ++i) {
                 if (botoes[i]->getGlobalBounds().contains(posMouse)) {
                     selecionada = i;
                     confirmou = true;
@@ -784,13 +768,13 @@ void Menu::executar()
         pGG->desenharObjeto(fundo);
         if (texturasOk) {
             pGG->desenharObjeto(*placa);
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < 3; ++i) {
                 pGG->desenharObjeto(*botoes[i]);
             }
         }
         if (temFonte) {
             pGG->desenharObjeto(*titulo);
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < 3; ++i) {
                 pGG->desenharObjeto(*rotulos[i]);
             }
             if (!erroPersistencia.empty()) {
