@@ -5,15 +5,34 @@
 
 namespace forestry {
 
-class Jogador;
+    class Jogador;
 
-class Projetil : public Entidade {
-public:
-    virtual ~Projetil() = default;
+    class Projetil : public Entidade {
+    private:
+        sf::Vector2f velocidade;
+        sf::Texture textura;
+        int dano;
+        bool ativo;
+        bool atravessarObstaculos;
+        sf::RectangleShape corpo;
 
-    virtual void danificar(Jogador* p) = 0;
-    virtual void colidirObstaculo() = 0;
-};
+    public:
+        Projetil(sf::Vector2f pos = sf::Vector2f(0.f, 0.f),
+                 sf::Vector2f vel = sf::Vector2f(0.f, 0.f),
+                 int danoProjetil = 15,
+                 bool atravessarObstaculos = false);
+        virtual ~Projetil();
+
+        bool isAtivo() const;
+        bool deveAtravessarObstaculos() const;
+        void desativar();
+
+        void danificar(Jogador* pJ);
+        void colidirObstaculo();
+
+        void executar() override;
+        void salvar() override;
+    };
 
 }
 

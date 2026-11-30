@@ -3,24 +3,30 @@
 #include "Gerenciador_grafico.hpp"
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 
 namespace forestry {
 
 Gnomo::Gnomo(sf::Vector2f pos)
-    : Inimigo(pos, 1),
-      alcancePerseguicao(300.f),
-      velocidadePatrulha(108.f),
+    : Inimigo(pos, 1), // nivelMaldade = 1
+      alcancePerseguicao(350.f),
+      alcanceAtaque(50.f),
+      velocidadePatrulha(1.5f + nivelMaldade * 0.3f),
+      tempoRecargaAtaque(60.f), // Começa pronto para atacar
+      intervaloAtaque(60.f),    // 1 ataque por segundo (a 60 FPS)
       direcao(1)
 {
-    num_vidas = 2;
-    getCorpo().setSize(sf::Vector2f(164.f, 120.f));
-    getCorpo().setPosition(pos);
+    num_vidas = 3;
+    corpo.setSize(sf::Vector2f(120.f, 120.f));
+    corpo.setPosition(pos);
 
     if (textura.loadFromFile("Assets/Gnomo.png")) {
         textura.setSmooth(false);
-        getCorpo().setTexture(&textura, true);
+        corpo.setTexture(&textura, true);
     } else {
-        getCorpo().setFillColor(sf::Color(200, 60, 60));
+        std::cerr << "Gnomo: nao foi possivel carregar Assets/Gnomo.png."
+                  << std::endl;
+        corpo.setFillColor(sf::Color(200, 60, 60));
     }
 }
 
@@ -30,20 +36,53 @@ Gnomo::~Gnomo()
 
 void Gnomo::danificar(Jogador* pJ)
 {
-    (void)pJ;
+    if (!pJ) return;
+
+    if (tempoRecargaAtaque >= intervaloAtaque) {
+        pJ->receberDano(5);
+        tempoRecargaAtaque = 0.f;
+
+        sf::Shape* figuraJogador = pJ->getFigura();
+        if (figuraJogador) {
+            const float empurrao =
+                figuraJogador->getGlobalBounds().getCenter().x
+                    >= corpo.getGlobalBounds().getCenter().x
+                ? 25.f
+                : -25.f;
+            sf::Vector2f posicao = pJ->getPosicao();
+            posicao.x += empurrao;
+            pJ->setPosicao(posicao);
+            figuraJogador->setPosition(posicao);
+        }
+    }
 }
 
 void Gnomo::mover()
 {
-    sf::RectangleShape& corpo = getCorpo();
+    if (!isAtivo()) return;
+
     Jogador* alvo = getJogadorMaisProximo();
     if (alvo) {
-        sf::Vector2f posicaoAlvo = alvo->getPosicao();
-        float dx = posicaoAlvo.x - corpo.getPosition().x;
+        sf::Shape* figuraAlvo = alvo->getFigura();
+        if (!figuraAlvo) return;
+        float centroAlvo = figuraAlvo->getGlobalBounds().getCenter().x;
+        float centroInimigo = corpo.getGlobalBounds().getCenter().x;
+        float dx = centroAlvo - centroInimigo;
+
         if (std::abs(dx) < alcancePerseguicao) {
-            direcao = (dx > 0.f) ? 1 : -1;
+            if (std::abs(dx) > alcanceAtaque) {
+                direcao = (dx > 0.f) ? 1 : -1;
+                velocidade.x = direcao * velocidadePatrulha;
+            } else {
+                velocidade.x = 0.f;
+            }
+            moverHorizontal(velocidade.x);
+            return;
         }
     }
+
+    velocidade.x = direcao * velocidadePatrulha;
+    moverHorizontal(velocidade.x);
 
     if (pGG) {
         const float maxX = std::max(
@@ -55,14 +94,15 @@ void Gnomo::mover()
             direcao = -1;
         }
     }
-
-    velocidade.x = direcao * velocidadePatrulha;
-    const float dt = pGG ? pGG->getDeltaTime() : 0.f;
-    moverHorizontal(velocidade.x * dt);
 }
 
 void Gnomo::executar()
 {
+    if (!isAtivo()) return;
+
+    if (tempoRecargaAtaque < intervaloAtaque) {
+        tempoRecargaAtaque += 1.f;
+    }
     mover();
 }
 

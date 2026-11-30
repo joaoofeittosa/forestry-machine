@@ -1,5 +1,6 @@
 #include "Fase.hpp"
 
+#include "Chao.hpp"
 #include "Inimigo.hpp"
 #include "Obstaculo.hpp"
 #include "Projetil.hpp"
@@ -36,6 +37,16 @@ void Fase::executar()
 
     gerenciadorColisoes.executar();
     listaEntidades.desenharTudo();
+}
+
+bool Fase::foiConcluida() const
+{
+    return gerenciadorColisoes.todosInimigosDerrotados();
+}
+
+void Fase::setChao(Chao* chao)
+{
+    gerenciadorColisoes.setChao(chao);
 }
 
 void Fase::salvar()

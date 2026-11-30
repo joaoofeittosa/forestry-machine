@@ -52,38 +52,51 @@ void FaseFloresta::criarObstaculo() {
     const float escalaX = static_cast<float>(tamanhoJanela.x) / 1250.f;
     const float escalaY = static_cast<float>(tamanhoJanela.y) / 700.f;
     const sf::Vector2f posicoesReferencia[] = {
-        sf::Vector2f(250.f, 500.f),
-        sf::Vector2f(450.f, 400.f),
-        sf::Vector2f(700.f, 400.f),
-        sf::Vector2f(850.f, 250.f),
-        sf::Vector2f(1100.f, 300.f)
+        sf::Vector2f(50.f, 450.f),
+        sf::Vector2f(450.f, 325.f),
+        sf::Vector2f(750.f, 150.f),
+        sf::Vector2f(1000.f, 200.f)
     };
 
     for (const sf::Vector2f& referencia : posicoesReferencia) {
         const sf::Vector2f posicao(
             referencia.x * escalaX,
             referencia.y * escalaY);
-        incluirEntidade(new Rocha(posicao, 50));
+        incluirEntidade(new Rocha(
+            posicao, 50, "Assets/Rocha_Floresta.PNG"));
     }
 
     const float linhaDoChao = static_cast<float>(tamanhoJanela.y) - 40.f;
-    incluirEntidade(new Espinhos(
-        sf::Vector2f(400.f * escalaX, linhaDoChao)));
+    const float alturaEspinhos = 97.f;
+    const float posicoesEspinhos[] = {400.f, 650.f, 1000.f};
+    for (const float x : posicoesEspinhos) {
+        incluirEntidade(new Espinhos(
+            sf::Vector2f(x * escalaX, linhaDoChao - alturaEspinhos)));
+    }
 }
 
 void FaseFloresta::criarInimigos() {
-    const float linhaDosPes =
-        static_cast<float>(pGG->getTamanhoJanela().y) - 40.f;
-    const float alturaVisivelGnomo = 120.f;
-    const float alturaVisivelMineiro = 123.f;
+    const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
+    const float escalaX = static_cast<float>(tamanhoJanela.x) / 1250.f;
+    const float linhaDosPes = static_cast<float>(tamanhoJanela.y) - 40.f;
+    const float larguraInimigo = 65.f;
+    const float alturaInimigo = 106.f;
 
     Gnomo* gnomo = new Gnomo(sf::Vector2f(
-        600.f, std::max(0.f, linhaDosPes - alturaVisivelGnomo)));
+        500.f * escalaX, std::max(0.f, linhaDosPes - alturaInimigo)));
     gnomo->setJogadores(pJogador1, pJogador2);
     incluirEntidade(gnomo);
 
-    Mineiro* mineiro = new Mineiro(sf::Vector2f(
-        1000.f, std::max(0.f, linhaDosPes - alturaVisivelMineiro)));
+    Gnomo* segundoGnomo = new Gnomo(sf::Vector2f(
+        800.f * escalaX, std::max(0.f, linhaDosPes - alturaInimigo)));
+    segundoGnomo->setJogadores(pJogador1, pJogador2);
+    incluirEntidade(segundoGnomo);
+
+    Mineiro* mineiro = new Mineiro(
+        sf::Vector2f(
+            1050.f * escalaX,
+            std::max(0.f, linhaDosPes - alturaInimigo)),
+        this);
     mineiro->setJogadores(pJogador1, pJogador2);
     incluirEntidade(mineiro);
 }

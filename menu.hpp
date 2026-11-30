@@ -16,12 +16,15 @@ private:
 
     sf::Texture texFundo;
     bool temFundo;
+    sf::Texture texFundoVitoria;
+    bool temFundoVitoria;
     sf::Texture texPlaca;
     sf::Texture texPlay;
     sf::Texture texX;
     bool texturasOk;
 
     sf::RectangleShape fundo;
+    sf::RectangleShape fundoVitoria;
     std::optional<sf::Sprite> placa;
     std::optional<sf::Sprite> botoes[3];
     std::optional<sf::Text> titulo;
@@ -30,16 +33,21 @@ private:
     int selecionada;
     bool antEsq, antDir, antEnter, antClique;
     sf::Vector2i antMouse;
+    bool vitoriaFaseFloresta;
+    bool vitoriaFaseCaverna;
 
     void posicionar(float largura, float altura);
     void ajustarTexto(sf::Text& t, float larguraMax);
     void centralizarTexto(sf::Text& t, float cx, float cy);
+    void desenharVitoria(float largura, float altura, bool faseCaverna);
     void confirmar();
 
 public:
     explicit Menu(Jogo* pJ = nullptr);
     ~Menu();
 
+    void mostrarVitoriaFaseFloresta();
+    void mostrarVitoriaFaseCaverna();
     void executar();
 };
 

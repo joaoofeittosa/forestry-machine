@@ -9,6 +9,7 @@ namespace forestry {
 Inimigo::Inimigo(sf::Vector2f pos, int maldade)
     : Personagem(pos),
       nivelMaldade(maldade),
+      ativo(true),
       pJogador1(nullptr),
       pJogador2(nullptr),
       textura(),
@@ -70,8 +71,34 @@ void Inimigo::moverHorizontal(float deslocamento)
     corpo.setPosition(posicao);
 }
 
+
+bool Inimigo::isAtivo() const
+{
+    return ativo;
+}
+
+void Inimigo::receberDano(int dano)
+{
+    if (!ativo || dano <= 0) return;
+
+    if (dano >= num_vidas) {
+        num_vidas = 0;
+        ativo = false;
+        corpo.setPosition(sf::Vector2f(-2000.f, -2000.f));
+        corpo.setFillColor(sf::Color::Transparent);
+    } else {
+        num_vidas -= dano;
+    }
+}
+
+int Inimigo::getDanoPisao() const
+{
+    return 3;
+}
+
 void Inimigo::executar()
 {
+    if (!ativo) return;
     mover();
 }
 
@@ -79,5 +106,7 @@ void Inimigo::salvar()
 {
     // Serialização dos dados base do inimigo (posição, vida, nivelMaldade)
 }
+
+
 
 }

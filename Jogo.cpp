@@ -1,6 +1,7 @@
 #include "Jogo.hpp"
 #include "Chao.hpp"
 #include "Fase.hpp"
+#include "FaseCaverna.hpp"
 #include "FaseFloresta.hpp"
 #include "menu.hpp"
 
@@ -27,41 +28,49 @@ Jogo::Jogo(bool doisJogadores) :
 
 Jogo::~Jogo()
 {
-    delete pFase;
-    delete pJog1;
-    delete pJog2;
-    delete pChao;
+    limparPartida();
     delete pMenu;
-    pJog1 = nullptr;
-    pJog2 = nullptr;
-    pChao = nullptr;
-    pFase = nullptr;
     pMenu = nullptr;
     Ente::setGG(nullptr);
 }
 
-void Jogo::iniciarPartida(bool doisJogadores)
+void Jogo::limparPartida()
 {
     delete pFase;
+    pFase = nullptr;
+
+    delete pChao;
+    pChao = nullptr;
+
     delete pJog1;
     delete pJog2;
-    delete pChao;
     pJog1 = nullptr;
     pJog2 = nullptr;
-    pChao = nullptr;
-    pFase = nullptr;
+    jogando = false;
+}
+
+void Jogo::iniciarPartida(bool doisJogadores)
+{
+    limparPartida();
 
     const sf::Vector2u tamanhoJanela = GG.getTamanhoJanela();
     pChao = new Chao(0.f, 0.f,
                      static_cast<float>(tamanhoJanela.x),
                      static_cast<float>(tamanhoJanela.y));
     pJog1 = new Jogador(sf::Vector2f(100.f, 100.f), false);
-    pChao->adicionarEntidade(pJog1);
     if (doisJogadores) {
         pJog2 = new Jogador(sf::Vector2f(200.f, 100.f), true);
-        pChao->adicionarEntidade(pJog2);
     }
     pFase = new FaseFloresta(pJog1, pJog2);
+    pFase->setChao(pChao);
+    jogando = true;
+    GG.solicitarFoco();
+}
+
+void Jogo::iniciarFaseCaverna()
+{
+    pFase = new FaseCaverna(pJog1, pJog2);
+    pFase->setChao(pChao);
     jogando = true;
     GG.solicitarFoco();
 }
@@ -80,6 +89,13 @@ void Jogo::executar()
         if (!jogando) {
             pMenu->executar();
         } else {
+            const sf::Vector2u tamanhoJanela = GG.getTamanhoJanela();
+            pChao->definirLimites(
+                0.f,
+                0.f,
+                static_cast<float>(tamanhoJanela.x),
+                static_cast<float>(tamanhoJanela.y));
+
             pJog1->executar();
             if (pJog2) {
                 pJog2->executar();
@@ -87,17 +103,30 @@ void Jogo::executar()
 
             pFase->executar();
 
-            const sf::Vector2u tamanhoJanela = GG.getTamanhoJanela();
-            pChao->definirLimites(
-                0.f,
-                0.f,
-                static_cast<float>(tamanhoJanela.x),
-                static_cast<float>(tamanhoJanela.y));
-            pChao->executar();
-
-            pJog1->desenhar();
-            if (pJog2) {
-                pJog2->desenhar();
+            if (pJog1->geVidas() <= 0
+                || (pJog2 && pJog2->geVidas() <= 0)) {
+                limparPartida();
+                pMenu->executar();
+            } else if (pFase->foiConcluida()) {
+                if (dynamic_cast<FaseFloresta*>(pFase)) {
+                    delete pFase;
+                    pFase = nullptr;
+                    jogando = false;
+                    pMenu->mostrarVitoriaFaseFloresta();
+                    pMenu->executar();
+                } else if (dynamic_cast<FaseCaverna*>(pFase)) {
+                    limparPartida();
+                    pMenu->mostrarVitoriaFaseCaverna();
+                    pMenu->executar();
+                } else {
+                    limparPartida();
+                    pMenu->executar();
+                }
+            } else {
+                pJog1->desenhar();
+                if (pJog2) {
+                    pJog2->desenhar();
+                }
             }
         }
 

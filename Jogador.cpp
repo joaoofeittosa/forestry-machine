@@ -1,9 +1,11 @@
 #include "Jogador.hpp"
 #include "Gerenciador_grafico.hpp"
 #include <algorithm>
+#include <iostream>
 
 namespace forestry {
 
+const int Jogador::VIDA_MAXIMA = 100;
 const float Jogador::VELOCIDADE = 300.f;
 const float Jogador::GRAVIDADE = 1200.f;
 const float Jogador::IMPULSO_PULO = 680.f;
@@ -13,7 +15,7 @@ const float Jogador::DESLOCAMENTO_VISUAL_Y = 66.f;
 const float Jogador::DURACAO_INVULNERABILIDADE = 1.f;
 
 Jogador::Jogador(sf::Vector2f posicao, bool segundo) :
-    Personagem(posicao, 3),
+    Personagem(posicao, VIDA_MAXIMA),
     pontos(0),
     segundo(segundo),
     noChao(false),
@@ -34,6 +36,12 @@ Jogador::Jogador(sf::Vector2f posicao, bool segundo) :
     } else {
         figuraVisual.setFillColor(
             segundo ? sf::Color::Blue : sf::Color::Green);
+    }
+    if (!texturaBarraVida.loadFromFile("Assets/barra_vida.png")) {
+        std::cerr << "Jogador: nao foi possivel carregar Assets/barra_vida.png."
+                  << std::endl;
+    } else {
+        texturaBarraVida.setSmooth(false);
     }
     pRet->setPosition(sf::Vector2f(x, y));
     figuraVisual.setPosition(sf::Vector2f(x, y));
@@ -58,6 +66,56 @@ void Jogador::desenhar()
             pFig->getPosition()
                 + sf::Vector2f(-DESLOCAMENTO_VISUAL_X, -DESLOCAMENTO_VISUAL_Y));
         pGG->desenharObjeto(figuraVisual);
+
+        const float larguraMoldura = 260.f;
+        const float alturaMoldura = 54.f;
+        const float alturaBarra = 18.f;
+        const float margem = 20.f;
+        const float larguraJanela =
+            static_cast<float>(pGG->getTamanhoJanela().x);
+        const float posX = segundo
+            ? std::max(margem, larguraJanela - larguraMoldura - margem)
+            : margem;
+        const float proporcao =
+            static_cast<float>(std::clamp(num_vidas, 0, VIDA_MAXIMA))
+            / static_cast<float>(VIDA_MAXIMA);
+
+        if (texturaBarraVida.getSize().x > 0
+            && texturaBarraVida.getSize().y > 0) {
+            sf::Sprite moldura(texturaBarraVida);
+            moldura.setScale(sf::Vector2f(
+                larguraMoldura / static_cast<float>(
+                    texturaBarraVida.getSize().x),
+                alturaMoldura / static_cast<float>(
+                    texturaBarraVida.getSize().y)));
+            moldura.setPosition(sf::Vector2f(posX, margem / 2.f));
+            pGG->desenharObjeto(moldura);
+        }
+
+        const float larguraInterior = larguraMoldura * 0.85f;
+        const float alturaInterior = alturaMoldura * 0.48f;
+        const float posInteriorX = posX + larguraMoldura * 0.10f;
+        const float posInteriorY =
+            margem / 2.f + alturaMoldura * 0.24f;
+        sf::RectangleShape fundoVida(
+            sf::Vector2f(larguraInterior, alturaInterior));
+        fundoVida.setPosition(sf::Vector2f(posInteriorX, posInteriorY));
+        fundoVida.setFillColor(sf::Color(40, 20, 25));
+        pGG->desenharObjeto(fundoVida);
+
+        const float alturaPreenchimento = std::min(
+            alturaBarra, alturaInterior);
+        sf::RectangleShape vida(
+            sf::Vector2f(larguraInterior * proporcao, alturaPreenchimento));
+        vida.setPosition(sf::Vector2f(
+            posInteriorX,
+            posInteriorY + (alturaInterior - alturaPreenchimento) / 2.f));
+        vida.setFillColor(proporcao > 0.5f
+            ? sf::Color(40, 190, 70)
+            : (proporcao > 0.25f
+                ? sf::Color(230, 190, 40)
+                : sf::Color(210, 45, 45)));
+        pGG->desenharObjeto(vida);
     }
 }
 
@@ -115,12 +173,31 @@ void Jogador::setNoChao(bool valor)
 
 void Jogador::receberDano()
 {
-    if (num_vidas <= 0 || tempoInvulnerabilidade > 0.f) {
+    receberDano(1);
+}
+
+void Jogador::receberDano(int dano)
+{
+    if (dano <= 0 || num_vidas <= 0 || tempoInvulnerabilidade > 0.f) {
         return;
     }
 
-    --num_vidas;
+    num_vidas = dano >= num_vidas ? 0 : num_vidas - dano;
     tempoInvulnerabilidade = DURACAO_INVULNERABILIDADE;
+}
+
+void Jogador::recuperarVida(int vida)
+{
+    if (vida > 0 && num_vidas > 0) {
+        num_vidas = std::min(VIDA_MAXIMA, num_vidas + vida);
+    }
+}
+
+void Jogador::adicionarPontos(int pts)
+{
+    if (pts > 0) {
+        pontos += pts;
+    }
 }
 
 float Jogador::getYAnterior() const

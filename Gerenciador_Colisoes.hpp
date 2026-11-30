@@ -12,6 +12,7 @@ class Inimigo;
 class Jogador;
 class Obstaculo;
 class Projetil;
+class Chao;
 
 class GerenciadorColisoes {
 private:
@@ -20,12 +21,14 @@ private:
     std::set<Projetil*> LPs;
     Jogador* pJog1;
     Jogador* pJog2;
+    Chao* pChao;
 
     bool verificarColisao(const Entidade* pe1, const Entidade* pe2) const;
     void tratarColisoesJogsObstacs();
     void tratarColisoesJogsInims();
     void tratarColisoesJogsProjeteis();
     void tratarColisoesProjeteisObstacs();
+    void tratarColisoesJogsChao();
 
 public:
     GerenciadorColisoes();
@@ -33,6 +36,7 @@ public:
 
     void setJogador1(Jogador* pJ1);
     void setJogador2(Jogador* pJ2);
+    void setChao(Chao* chao);
     void incluirInimigo(Inimigo* pI);
     void incluirObstaculo(Obstaculo* pO);
     void incluirProjetil(Projetil* pP);
@@ -41,6 +45,7 @@ public:
     void removerProjetil(Projetil* pP);
     void limpar();
     void executar();
+    bool todosInimigosDerrotados() const;
 };
 
 }

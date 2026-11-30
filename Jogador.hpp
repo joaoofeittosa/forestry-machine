@@ -2,6 +2,7 @@
 #define JOGADOR_HPP
 
 #include "Personagem.hpp"
+#include <SFML/Graphics.hpp>
 
 namespace forestry {
 
@@ -14,10 +15,12 @@ private:
     float yAnterior;
     float xAnterior;
     float tempoInvulnerabilidade;
+    static const int VIDA_MAXIMA;
     static const float DESLOCAMENTO_VISUAL_X;
     static const float DESLOCAMENTO_VISUAL_Y;
     static const float DURACAO_INVULNERABILIDADE;
     sf::Texture textura;
+    sf::Texture texturaBarraVida;
     sf::RectangleShape figuraVisual;
     static const float VELOCIDADE;
     static const float GRAVIDADE;
@@ -35,6 +38,9 @@ public:
     void mover() override;
     void setNoChao(bool valor);
     void receberDano();
+    void receberDano(int dano);
+    void recuperarVida(int vida);
+    void adicionarPontos(int pts);
     float getYAnterior() const;
     sf::FloatRect getLimitesVisuais() const;
     sf::FloatRect getLimitesVisuaisAnteriores() const;

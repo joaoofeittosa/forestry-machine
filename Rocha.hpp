@@ -2,6 +2,7 @@
 #define ROCHA_HPP
 
 #include "Obstaculo.hpp"
+#include <string>
 
 namespace forestry {
 
@@ -13,7 +14,8 @@ private:
 public:
     explicit Rocha(
         sf::Vector2f posicao = sf::Vector2f(0.f, 0.f),
-        int altura = 50);
+        int altura = 50,
+        const std::string& caminhoTextura = "Assets/Rocha_Floresta.PNG");
     ~Rocha() override;
 
     void executar() override;

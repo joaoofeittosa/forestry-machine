@@ -47,12 +47,15 @@ private:
     Jogador* pJog2;
     bool jogando;
 
+    void limparPartida();
+
 public:
     Jogo();
     explicit Jogo(bool doisJogadores);
     ~Jogo();
 
     void iniciarPartida(bool doisJogadores);
+    void iniciarFaseCaverna();
     void sair();
     void executar();
 };

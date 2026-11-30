@@ -5,15 +5,24 @@
 
 namespace forestry {
 
+    class Fase;
+
     class Mineiro : public Inimigo {
     private:
-        float forcaInvestida;
-        int quadroAtual;
-        float tempoAnimacao;
+        Fase* pFase;
+        float velocidadeBase;
+        float alcanceVisao;
+        float tempoArremesso;
+        float intervaloArremesso;
+        bool primeiroDisparo;
+
+        void arremessar(Jogador* alvo);
 
     public:
-        Mineiro(sf::Vector2f pos = sf::Vector2f(0.f, 0.f));
+        Mineiro(sf::Vector2f pos = sf::Vector2f(0.f, 0.f), Fase* fase = nullptr);
         virtual ~Mineiro();
+
+        void setFase(Fase* fase);
 
         void danificar(Jogador* pJ) override;
         void mover() override;

@@ -106,6 +106,7 @@ void Menu::desenhar() {
 #include "Gerenciador_grafico.hpp"
 #include <algorithm>
 #include <iostream>
+#include <string>
 
 namespace forestry {
 
@@ -114,13 +115,16 @@ Menu::Menu(Jogo* pJ) :
     pJogo(pJ),
     temFonte(false),
     temFundo(false),
+    temFundoVitoria(false),
     texturasOk(false),
     selecionada(0),
     antEsq(false),
     antDir(false),
     antEnter(true),
     antClique(true),
-    antMouse(-1, -1)
+    antMouse(-1, -1),
+    vitoriaFaseFloresta(false),
+    vitoriaFaseCaverna(false)
 {
     const char* fontes[] = {
         "Assets/fonte.ttf",
@@ -137,14 +141,27 @@ Menu::Menu(Jogo* pJ) :
         std::cerr << "Menu: nao foi possivel carregar uma fonte." << std::endl;
     }
 
-    temFundo = texFundo.loadFromFile("Assets/Background_Menu.png");
+    temFundo = texFundo.loadFromFile("Assets/Background_Floresta.png");
     if (temFundo) {
         texFundo.setSmooth(false);
         fundo.setTexture(&texFundo, true);
         fundo.setFillColor(sf::Color::White);
     } else {
-        std::cerr << "Menu: nao foi possivel carregar a imagem de fundo." << std::endl;
+        std::cerr << "Menu: nao foi possivel carregar Assets/Background_Floresta.png."
+                  << std::endl;
         fundo.setFillColor(sf::Color(25, 35, 25));
+    }
+
+    temFundoVitoria =
+        texFundoVitoria.loadFromFile("Assets/Background_Caverna.png");
+    if (temFundoVitoria) {
+        texFundoVitoria.setSmooth(false);
+        fundoVitoria.setTexture(&texFundoVitoria, true);
+        fundoVitoria.setFillColor(sf::Color::White);
+    } else {
+        std::cerr << "Menu: nao foi possivel carregar Assets/Background_Caverna.png."
+                  << std::endl;
+        fundoVitoria.setFillColor(sf::Color(28, 25, 34));
     }
 
     texturasOk = texPlaca.loadFromFile("Assets/placa_pendurada.png") &&
@@ -265,6 +282,65 @@ void Menu::confirmar()
     }
 }
 
+void Menu::mostrarVitoriaFaseFloresta()
+{
+    vitoriaFaseFloresta = true;
+    vitoriaFaseCaverna = false;
+}
+
+void Menu::mostrarVitoriaFaseCaverna()
+{
+    vitoriaFaseFloresta = false;
+    vitoriaFaseCaverna = true;
+}
+
+void Menu::desenharVitoria(float largura, float altura, bool faseCaverna)
+{
+    fundoVitoria.setSize(sf::Vector2f(largura, altura));
+    pGG->desenharObjeto(fundoVitoria);
+
+    float larguraTexto = largura * 0.8f;
+    if (texturasOk) {
+        const sf::Vector2u tamanhoPlaca = texPlaca.getSize();
+        const float escala = altura * 0.92f
+            / static_cast<float>(tamanhoPlaca.y);
+        placa->setScale(sf::Vector2f(escala, escala));
+        placa->setOrigin(sf::Vector2f(
+            static_cast<float>(tamanhoPlaca.x) / 2.f,
+            static_cast<float>(tamanhoPlaca.y) / 2.f));
+        placa->setPosition(sf::Vector2f(largura / 2.f, altura / 2.f));
+        pGG->desenharObjeto(*placa);
+        larguraTexto = placa->getGlobalBounds().size.x * 0.74f;
+    }
+
+    if (temFonte) {
+        const std::string mensagemUtf8 = faseCaverna
+            ? u8"Você venceu a fase da Caverna!"
+            : u8"Você venceu a fase da Floresta!";
+        sf::Text mensagem(
+            fonte,
+            sf::String::fromUtf8(mensagemUtf8.begin(), mensagemUtf8.end()),
+            42);
+        mensagem.setFillColor(sf::Color(255, 240, 200));
+        mensagem.setOutlineColor(sf::Color(60, 30, 10));
+        mensagem.setOutlineThickness(2.f);
+        ajustarTexto(mensagem, larguraTexto);
+        centralizarTexto(mensagem, largura / 2.f, altura * 0.46f);
+        pGG->desenharObjeto(mensagem);
+
+        const char* textoInstrucao = faseCaverna
+            ? "Pressione enter para voltar ao menu"
+            : "Pressione enter para jogar a fase da Caverna";
+        sf::Text instrucao(fonte, textoInstrucao, 20);
+        instrucao.setFillColor(sf::Color(255, 240, 200));
+        instrucao.setOutlineColor(sf::Color(60, 30, 10));
+        instrucao.setOutlineThickness(1.f);
+        ajustarTexto(instrucao, larguraTexto);
+        centralizarTexto(instrucao, largura / 2.f, altura * 0.61f);
+        pGG->desenharObjeto(instrucao);
+    }
+}
+
 void Menu::executar()
 {
     if (!pGG) {
@@ -274,6 +350,41 @@ void Menu::executar()
     sf::Vector2u tam = pGG->getTamanhoJanela();
     float largura = static_cast<float>(tam.x);
     float altura = static_cast<float>(tam.y);
+
+    if (vitoriaFaseFloresta || vitoriaFaseCaverna) {
+        const bool enter =
+            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
+        const bool space =
+            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space);
+        const bool clique =
+            sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
+        const bool continuar = vitoriaFaseCaverna
+            ? enter && !antEnter
+            : ((enter || space) && !antEnter) || (clique && !antClique);
+        antEsq = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up)
+            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)
+            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A);
+        antDir = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down)
+            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)
+            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D);
+        antEnter = enter || space;
+        antClique = clique;
+        antMouse = pGG->getPosicaoMouse();
+
+        if (continuar) {
+            if (vitoriaFaseFloresta) {
+                vitoriaFaseFloresta = false;
+                if (pJogo) {
+                    pJogo->iniciarFaseCaverna();
+                }
+            } else {
+                vitoriaFaseCaverna = false;
+            }
+            return;
+        }
+        desenharVitoria(largura, altura, vitoriaFaseCaverna);
+        return;
+    }
 
     posicionar(largura, altura);
 

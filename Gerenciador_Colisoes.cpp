@@ -1,5 +1,6 @@
 #include "Gerenciador_Colisoes.hpp"
 
+#include "Chao.hpp"
 #include "Entidade.hpp"
 #include "Inimigo.hpp"
 #include "Jogador.hpp"
@@ -7,12 +8,14 @@
 #include "Projetil.hpp"
 
 #include <algorithm>
+#include <optional>
 
 namespace forestry {
 
 GerenciadorColisoes::GerenciadorColisoes()
     : pJog1(nullptr),
-      pJog2(nullptr)
+      pJog2(nullptr),
+      pChao(nullptr)
 {
 }
 
@@ -29,6 +32,11 @@ void GerenciadorColisoes::setJogador1(Jogador* pJ1)
 void GerenciadorColisoes::setJogador2(Jogador* pJ2)
 {
     pJog2 = pJ2;
+}
+
+void GerenciadorColisoes::setChao(Chao* chao)
+{
+    pChao = chao;
 }
 
 void GerenciadorColisoes::incluirInimigo(Inimigo* pI)
@@ -74,6 +82,7 @@ void GerenciadorColisoes::limpar()
     LPs.clear();
     pJog1 = nullptr;
     pJog2 = nullptr;
+    pChao = nullptr;
 }
 
 bool GerenciadorColisoes::verificarColisao(
@@ -126,8 +135,14 @@ bool GerenciadorColisoes::verificarColisao(
             && atual.position.x <= direita
             && sobrepoeVerticalmente;
 
-        return cruzouTopo || cruzouBase
+        const bool cruzouObstaculo = cruzouTopo || cruzouBase
             || cruzouLadoEsquerdo || cruzouLadoDireito;
+        if (obstaculo->getDano()) {
+            return atual.findIntersection(limites2).has_value()
+                || cruzouObstaculo;
+        }
+
+        return cruzouObstaculo;
     }
 
     return limites1.findIntersection(limites2).has_value();
@@ -155,13 +170,46 @@ void GerenciadorColisoes::tratarColisoesJogsInims()
     Jogador* jogadores[] = { pJog1, pJog2 };
 
     for (Jogador* pJ : jogadores) {
-        if (!pJ) {
-            continue;
-        }
+        if (!pJ || !pJ->getFigura()) continue;
 
         for (Inimigo* pI : LIs) {
-            if (pI && verificarColisao(pJ, pI)) {
+            if (!pI || !pI->isAtivo() || !pI->getFigura()
+                || !verificarColisao(pJ, pI)) {
+                continue;
+            }
+
+            const sf::FloatRect limitesJogador =
+                pJ->getFigura()->getGlobalBounds();
+            const sf::FloatRect limitesInimigo =
+                pI->getFigura()->getGlobalBounds();
+            const float topoInimigo = limitesInimigo.position.y;
+            const float baseAnteriorJogador =
+                pJ->getYAnterior() + limitesJogador.size.y;
+            const float baseAtualJogador =
+                limitesJogador.position.y + limitesJogador.size.y;
+            const bool caiuSobreInimigo =
+                pJ->getVelocidade().y > 0.f
+                && baseAnteriorJogador <= topoInimigo + 1.f
+                && baseAtualJogador >= topoInimigo;
+
+            if (!caiuSobreInimigo) {
                 pI->danificar(pJ);
+                continue;
+            }
+
+            sf::Vector2f posicaoJogador = pJ->getPosicao();
+            posicaoJogador.y = topoInimigo - limitesJogador.size.y;
+            pJ->setPosicao(posicaoJogador);
+            pJ->getFigura()->setPosition(posicaoJogador);
+            pJ->setNoChao(false);
+
+            sf::Vector2f velocidadeJogador = pJ->getVelocidade();
+            velocidadeJogador.y = -400.f;
+            pJ->setVelocidade(velocidadeJogador);
+
+            pI->receberDano(pI->getDanoPisao());
+            if (!pI->isAtivo()) {
+                pJ->adicionarPontos(pI->getNivelMaldade() * 100);
             }
         }
     }
@@ -177,7 +225,7 @@ void GerenciadorColisoes::tratarColisoesJogsProjeteis()
         }
 
         for (Projetil* pP : LPs) {
-            if (pP && verificarColisao(pJ, pP)) {
+            if (pP && pP->isAtivo() && verificarColisao(pJ, pP)) {
                 pP->danificar(pJ);
             }
         }
@@ -187,7 +235,7 @@ void GerenciadorColisoes::tratarColisoesJogsProjeteis()
 void GerenciadorColisoes::tratarColisoesProjeteisObstacs()
 {
     for (Projetil* pP : LPs) {
-        if (!pP) {
+        if (!pP || !pP->isAtivo() || pP->deveAtravessarObstaculos()) {
             continue;
         }
 
@@ -199,12 +247,35 @@ void GerenciadorColisoes::tratarColisoesProjeteisObstacs()
     }
 }
 
+void GerenciadorColisoes::tratarColisoesJogsChao()
+{
+    if (!pChao) {
+        return;
+    }
+
+    Jogador* jogadores[] = {pJog1, pJog2};
+    for (Jogador* jogador : jogadores) {
+        pChao->resolverColisao(jogador);
+    }
+}
+
 void GerenciadorColisoes::executar()
 {
     tratarColisoesJogsObstacs();
     tratarColisoesJogsInims();
     tratarColisoesJogsProjeteis();
     tratarColisoesProjeteisObstacs();
+    tratarColisoesJogsChao();
+}
+
+bool GerenciadorColisoes::todosInimigosDerrotados() const
+{
+    return std::all_of(
+        LIs.begin(),
+        LIs.end(),
+        [](const Inimigo* pI) {
+            return !pI || !pI->isAtivo();
+        });
 }
 
 }

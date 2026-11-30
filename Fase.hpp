@@ -9,6 +9,8 @@
 
 namespace forestry {
 
+    class Chao;
+
     class Fase : public Ente {
     protected:
         ListaEntidades listaEntidades;
@@ -21,6 +23,8 @@ namespace forestry {
 
         virtual void executar() override;
         virtual void salvar();
+        bool foiConcluida() const;
+        void setChao(Chao* chao);
 
         virtual void criarInimigos() = 0;
         virtual void criarObstaculo() = 0;

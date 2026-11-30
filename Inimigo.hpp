@@ -10,6 +10,7 @@ namespace forestry {
     class Inimigo : public Personagem {
     protected:
         int nivelMaldade;
+        bool ativo;
         Jogador* pJogador1;
         Jogador* pJogador2;
         sf::Texture textura;
@@ -30,6 +31,11 @@ namespace forestry {
         virtual void mover() = 0;
         virtual void executar() override;
         virtual void salvar() override;
+
+        bool isAtivo() const;
+        virtual void receberDano(int dano);
+        virtual int getDanoPisao() const;
+
     };
 
 }
