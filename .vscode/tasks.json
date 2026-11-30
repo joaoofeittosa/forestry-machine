@@ -4,13 +4,31 @@
         {
             "label": "Compilar Jogo SFML",
             "type": "shell",
-            "command": "g++",
+            "command": "C:/msys64/ucrt64/bin/g++.exe",
             "args": [
                 "-std=c++17",
                 "-g",
-                "${workspaceFolder}/*.cpp",
-                "-I", "C:/SFML/include",
-                "-L", "C:/SFML/lib",
+                "${workspaceFolder}/main.cpp",
+                "${workspaceFolder}/Jogo.cpp",
+                "${workspaceFolder}/Jogador.cpp",
+                "${workspaceFolder}/Personagem.cpp",
+                "${workspaceFolder}/Entidade.cpp",
+                "${workspaceFolder}/Ente.cpp",
+                "${workspaceFolder}/Fase.cpp",
+                "${workspaceFolder}/FaseFloresta.cpp",
+                "${workspaceFolder}/Obstaculo.cpp",
+                "${workspaceFolder}/Espinhos.cpp",
+                "${workspaceFolder}/Rocha.cpp",
+                "${workspaceFolder}/Gerenciador_grafico.cpp",
+                "${workspaceFolder}/Gerenciador_Colisoes.cpp",
+                "${workspaceFolder}/Inimigo.cpp",
+                "${workspaceFolder}/ListaEntidades.cpp",
+                "${workspaceFolder}/chao.cpp",
+                "${workspaceFolder}/menu.cpp",
+                "${workspaceFolder}/Gnomo.cpp",
+                "${workspaceFolder}/Mineiro.cpp",
+                "-I", "C:/msys64/ucrt64/include",
+                "-L", "C:/msys64/ucrt64/lib",
                 "-o", "${workspaceFolder}/jogo.exe",
                 "-lsfml-graphics",
                 "-lsfml-window",
@@ -19,6 +37,11 @@
             "group": {
                 "kind": "build",
                 "isDefault": true
+            },
+            "options": {
+                "env": {
+                    "PATH": "C:\\msys64\\ucrt64\\bin;C:\\msys64\\usr\\bin;${env:PATH}"
+                }
             },
             "problemMatcher": ["$gcc"]
         }

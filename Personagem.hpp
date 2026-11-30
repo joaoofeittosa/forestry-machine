@@ -1,8 +1,9 @@
-#pragma once
-#include "Entidade.h"
+#ifndef PERSONAGEM_HPP
+#define PERSONAGEM_HPP
 
+#include "Entidade.hpp"
 
-namespace ruinas {
+namespace forestry {
 
 
 class Personagem : public Entidade {
@@ -32,3 +33,4 @@ public:
 
 }
 
+#endif

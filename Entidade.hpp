@@ -1,9 +1,11 @@
-#pragma once
-#include "Ente.h"
+#ifndef ENTIDADE_HPP
+#define ENTIDADE_HPP
+
+#include "Ente.hpp"
 #include <fstream>
 
 
-namespace ruinas {
+namespace forestry {
 
 
 class Entidade : public Ente {
@@ -34,3 +36,4 @@ public:
 
 }
 
+#endif
