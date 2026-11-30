@@ -2,6 +2,9 @@
 #define MENU_HPP
 #include "Ente.hpp"
 #include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace forestry {
 
@@ -9,6 +12,16 @@ class Jogo;
 
 class Menu : public Ente {
 private:
+    enum class Estado {
+        Principal,
+        SelecionarJogadores,
+        SelecionarFase,
+        Ranking,
+        NomeEquipe,
+        Resultado,
+        Pausa
+    };
+
     Jogo* pJogo;
 
     sf::Font fonte;
@@ -26,21 +39,35 @@ private:
     sf::RectangleShape fundo;
     sf::RectangleShape fundoVitoria;
     std::optional<sf::Sprite> placa;
-    std::optional<sf::Sprite> botoes[3];
+    std::optional<sf::Sprite> botoes[4];
     std::optional<sf::Text> titulo;
-    std::optional<sf::Text> rotulos[3];
+    std::optional<sf::Text> rotulos[4];
 
     int selecionada;
+    bool doisJogadoresSelecionado;
     bool antEsq, antDir, antEnter, antClique;
     sf::Vector2i antMouse;
-    bool vitoriaFaseFloresta;
-    bool vitoriaFaseCaverna;
+    Estado estado;
+    bool resultadoFaseCaverna;
+    bool resultadoVitoria;
+    int pontosPendentes;
+    std::string nomeEquipe;
+    std::string erroPersistencia;
+    std::vector<std::pair<std::string, int> > pontuacoes;
 
     void posicionar(float largura, float altura);
     void ajustarTexto(sf::Text& t, float larguraMax);
     void centralizarTexto(sf::Text& t, float cx, float cy);
-    void desenharVitoria(float largura, float altura, bool faseCaverna);
-    void confirmar();
+    void desenharPainel(float largura, float altura, bool fundoCaverna);
+    void desenharResultado(float largura, float altura);
+    void desenharLista(
+        float largura, float altura,
+        const std::vector<std::string>& opcoes);
+    void confirmarPrincipal();
+    void confirmarSelecao();
+    void carregarPontuacoes();
+    bool salvarPontuacao();
+    void confirmarNome();
 
 public:
     explicit Menu(Jogo* pJ = nullptr);
@@ -48,6 +75,12 @@ public:
 
     void mostrarVitoriaFaseFloresta();
     void mostrarVitoriaFaseCaverna();
+    void mostrarDerrotaFaseFloresta();
+    void mostrarDerrotaFaseCaverna();
+    void iniciarRegistroPontuacao(
+        int pontos, bool faseCaverna, bool venceu);
+    void mostrarPausa();
+    void desenharPontuacao(int pontos);
     void executar();
 };
 

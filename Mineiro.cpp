@@ -2,6 +2,7 @@
 #include "Jogador.hpp"
 #include "Fase.hpp"
 #include "Projetil.hpp"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 
@@ -102,6 +103,7 @@ void Mineiro::executar()
 {
     if (!isAtivo()) return;
 
+    atualizarGravidade();
     mover();
 
     Jogador* alvo = getJogadorMaisProximo();
@@ -122,7 +124,16 @@ void Mineiro::executar()
 
 void Mineiro::salvar()
 {
-    Inimigo::salvar();
+    salvarEstadoBase("MINEIRO");
+    if (buffer) {
+        *buffer << tempoArremesso << " " << primeiroDisparo;
+    }
+}
+
+void Mineiro::restaurarEstado(float tempo, bool primeiro)
+{
+    tempoArremesso = std::max(0.f, tempo);
+    primeiroDisparo = primeiro;
 }
 
 }

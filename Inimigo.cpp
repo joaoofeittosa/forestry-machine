@@ -13,8 +13,10 @@ Inimigo::Inimigo(sf::Vector2f pos, int maldade)
       pJogador1(nullptr),
       pJogador2(nullptr),
       textura(),
-      corpo(sf::Vector2f(48.f, 64.f))
+      corpo(sf::Vector2f(48.f, 64.f)),
+      noChao(false)
 {
+    yAnterior = pos.y;
     corpo.setPosition(pos);
     pFig = &corpo;
 }
@@ -71,10 +73,64 @@ void Inimigo::moverHorizontal(float deslocamento)
     corpo.setPosition(posicao);
 }
 
+void Inimigo::atualizarGravidade()
+{
+    const float dt = std::min(pGG ? pGG->getDeltaTime() : 0.f, 0.05f);
+    yAnterior = y;
+    if (noChao) {
+        velocidade.y = 0.f;
+    } else {
+        velocidade.y = std::min(velocidade.y + 1200.f * dt, 900.f);
+    }
+    noChao = false;
+    y += velocidade.y * dt;
+    corpo.setPosition(sf::Vector2f(x, y));
+}
+
 
 bool Inimigo::isAtivo() const
 {
     return ativo;
+}
+
+float Inimigo::getYAnterior() const
+{
+    return yAnterior;
+}
+
+void Inimigo::setNoChao(bool valor)
+{
+    noChao = valor;
+    if (valor && velocidade.y > 0.f) {
+        velocidade.y = 0.f;
+    }
+}
+
+void Inimigo::restaurarEstadoBase(
+    int vidas, bool ativoRestaurado, sf::Vector2f velocidadeRestaurada,
+    float yAnteriorRestaurado, bool estavaNoChao)
+{
+    num_vidas = std::max(0, vidas);
+    ativo = ativoRestaurado;
+    velocidade = velocidadeRestaurada;
+    yAnterior = yAnteriorRestaurado;
+    noChao = estavaNoChao;
+    corpo.setPosition(ativo ? getPosicao() : sf::Vector2f(-2000.f, -2000.f));
+    if (!ativo) {
+        corpo.setFillColor(sf::Color::Transparent);
+    }
+}
+
+void Inimigo::salvarEstadoBase(const char* tipo)
+{
+    if (!buffer) {
+        return;
+    }
+    *buffer << tipo << " ";
+    salvarDataBuffer();
+    *buffer << num_vidas << " " << ativo << " "
+            << velocidade.x << " " << velocidade.y << " "
+            << yAnterior << " " << noChao << " ";
 }
 
 void Inimigo::receberDano(int dano)
@@ -99,6 +155,7 @@ int Inimigo::getDanoPisao() const
 void Inimigo::executar()
 {
     if (!ativo) return;
+    atualizarGravidade();
     mover();
 }
 

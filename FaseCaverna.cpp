@@ -2,27 +2,49 @@
 
 #include "Cavetron.hpp"
 #include "Estalactites.hpp"
+#include "Espinhos.hpp"
 #include "Jogador.hpp"
 #include "Mineiro.hpp"
 #include "Rocha.hpp"
+#include "Projetil.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <random>
+#include <vector>
 
 namespace forestry {
 
-FaseCaverna::FaseCaverna(Jogador* jogador1, Jogador* jogador2)
+namespace {
+
+std::mt19937& geradorAleatorio()
+{
+    static std::mt19937 gerador(std::random_device{}());
+    return gerador;
+}
+
+int sortearQuantidade()
+{
+    return std::uniform_int_distribution<int>(3, 5)(geradorAleatorio());
+}
+
+}
+
+FaseCaverna::FaseCaverna(
+    Jogador* jogador1, Jogador* jogador2, bool criarConteudo)
     : Fase("Caverna"),
       pJogador1(jogador1),
       pJogador2(jogador2),
-      mineiro1(nullptr),
-      mineiro2(nullptr)
+      mineiros()
 {
     gerenciadorColisoes.setJogador1(pJogador1);
     gerenciadorColisoes.setJogador2(pJogador2);
     criarCenario();
-    criarObstaculo();
-    criarInimigos();
+    if (criarConteudo) {
+        criarObstaculo();
+        criarInimigos();
+    }
 }
 
 FaseCaverna::~FaseCaverna()
@@ -33,7 +55,6 @@ FaseCaverna::~FaseCaverna()
 
 void FaseCaverna::executar()
 {
-    desenhar();
     Fase::executar();
 }
 
@@ -61,11 +82,9 @@ void FaseCaverna::criarObstaculo()
     const sf::Vector2u janela = pGG->getTamanhoJanela();
     const float escalaX = static_cast<float>(janela.x) / 1250.f;
     const float escalaY = static_cast<float>(janela.y) / 700.f;
-    const sf::Vector2f plataformas[] = {
-        sf::Vector2f(250.f, 500.f),
-        sf::Vector2f(520.f, 390.f),
-        sf::Vector2f(850.f, 300.f),
-        sf::Vector2f(1080.f, 460.f)
+    const std::vector<sf::Vector2f> plataformas = {
+        sf::Vector2f(790.f, 500.f),
+        sf::Vector2f(970.f, 500.f)
     };
 
     for (const sf::Vector2f& referencia : plataformas) {
@@ -76,8 +95,14 @@ void FaseCaverna::criarObstaculo()
             "Assets/Rocha_Caverna.png"));
     }
 
-    const float posicoesEstalactites[] = {320.f, 700.f, 1050.f};
-    for (const float x : posicoesEstalactites) {
+    std::vector<float> posicoesEstalactites = {
+        100.f, 250.f, 400.f, 550.f, 700.f, 850.f, 1000.f, 1150.f
+    };
+    std::shuffle(posicoesEstalactites.begin(),
+                 posicoesEstalactites.end(), geradorAleatorio());
+    const int quantidadeEstalactites = sortearQuantidade();
+    for (int i = 0; i < quantidadeEstalactites; ++i) {
+        const float x = posicoesEstalactites[i];
         Estalactites* estalactite = new Estalactites(
             sf::Vector2f(x * escalaX, 0.f), 15);
         estalactite->setJogadores(pJogador1, pJogador2);
@@ -88,37 +113,159 @@ void FaseCaverna::criarObstaculo()
 void FaseCaverna::criarInimigos()
 {
     const sf::Vector2u janela = pGG->getTamanhoJanela();
-    const float escalaX = static_cast<float>(janela.x) / 1250.f;
     const float linhaDosPes = static_cast<float>(janela.y) - 40.f;
-    const float alturaMineiro = 120.f;
+    const float larguraInimigo = 120.f;
+    const float margem = 16.f;
+    const float centroCavetron = static_cast<float>(janela.x) / 2.f;
+    const float posicaoCavetronX = std::max(
+        0.f, static_cast<float>(janela.x) - 170.f);
+    const int quantidadeMineiros = sortearQuantidade();
+    const float espaco = (static_cast<float>(janela.x)
+        - 2.f * margem - larguraInimigo) / 9.f;
+    std::vector<float> posicoesX;
+    for (int i = 0; i < 10; ++i) {
+        const float x = margem + static_cast<float>(i) * espaco;
+        if (std::abs(x + larguraInimigo / 2.f - centroCavetron) > 140.f) {
+            posicoesX.push_back(x);
+        }
+    }
+    std::shuffle(posicoesX.begin(), posicoesX.end(), geradorAleatorio());
 
-    mineiro1 = new Mineiro(
-        sf::Vector2f(180.f * escalaX,
-                     std::max(0.f, linhaDosPes - alturaMineiro)),
-        this);
-    mineiro1->setJogadores(pJogador1, pJogador2);
-    incluirEntidade(mineiro1);
-
-    mineiro2 = new Mineiro(
-        sf::Vector2f(1050.f * escalaX,
-                     std::max(0.f, linhaDosPes - alturaMineiro)),
-        this);
-    mineiro2->setJogadores(pJogador1, pJogador2);
-    incluirEntidade(mineiro2);
+    for (int i = 0; i < quantidadeMineiros; ++i) {
+        Mineiro* mineiro = new Mineiro(
+            sf::Vector2f(
+                posicoesX[i],
+                std::max(0.f, linhaDosPes - larguraInimigo)),
+            this);
+        mineiro->setJogadores(pJogador1, pJogador2);
+        incluirMineiro(mineiro);
+    }
 
     Cavetron* cavetron = new Cavetron(
-        sf::Vector2f(600.f * escalaX,
+        sf::Vector2f(posicaoCavetronX,
                      std::max(0.f, linhaDosPes - 140.f)),
         this);
     cavetron->setJogadores(pJogador1, pJogador2);
     incluirEntidade(cavetron);
 }
 
+void FaseCaverna::incluirMineiro(Mineiro* mineiro)
+{
+    if (!mineiro) {
+        return;
+    }
+    mineiros.push_back(mineiro);
+    incluirEntidade(mineiro);
+}
+
 bool FaseCaverna::todosMineirosDerrotados() const
 {
-    return mineiro1 && mineiro2
-        && !mineiro1->isAtivo()
-        && !mineiro2->isAtivo();
+    return !mineiros.empty()
+        && std::all_of(
+            mineiros.begin(),
+            mineiros.end(),
+            [](const Mineiro* mineiro) {
+                return mineiro && !mineiro->isAtivo();
+            });
+}
+
+bool FaseCaverna::restaurarEntidade(
+    const std::string& tipo, std::istream& entrada)
+{
+    sf::Vector2f posicao;
+    if (tipo == "ROCHA") {
+        int altura = 0;
+        if (!(entrada >> posicao.x >> posicao.y >> altura)) return false;
+        incluirEntidade(new Rocha(
+            posicao, altura, "Assets/Rocha_Caverna.png"));
+        return true;
+    }
+
+    if (tipo == "ESTALACTITE") {
+        int dano = 0;
+        int estado = 0;
+        float velocidadeQueda = 0.f;
+        sf::Vector2f posicaoAnterior;
+        if (!(entrada >> posicao.x >> posicao.y >> dano >> estado
+              >> velocidadeQueda
+              >> posicaoAnterior.x >> posicaoAnterior.y)) {
+            return false;
+        }
+        Estalactites* estalactite = new Estalactites(posicao, dano);
+        estalactite->setJogadores(pJogador1, pJogador2);
+        if (!estalactite->restaurarEstado(
+                estado, velocidadeQueda, posicaoAnterior)) {
+            delete estalactite;
+            return false;
+        }
+        incluirEntidade(estalactite);
+        return true;
+    }
+
+    if (tipo == "MINEIRO") {
+        int vidas = 0;
+        bool ativo = false;
+        sf::Vector2f velocidade;
+        float yAnterior = 0.f;
+        bool noChao = false;
+        float tempoArremesso = 0.f;
+        bool primeiroDisparo = false;
+        if (!(entrada >> posicao.x >> posicao.y >> vidas >> ativo
+              >> velocidade.x >> velocidade.y >> yAnterior >> noChao
+              >> tempoArremesso >> primeiroDisparo)) {
+            return false;
+        }
+        Mineiro* mineiro = new Mineiro(posicao, this);
+        mineiro->setJogadores(pJogador1, pJogador2);
+        mineiro->restaurarEstadoBase(
+            vidas, ativo, velocidade, yAnterior, noChao);
+        mineiro->restaurarEstado(tempoArremesso, primeiroDisparo);
+        incluirMineiro(mineiro);
+        return true;
+    }
+
+    if (tipo == "CAVETRON") {
+        int vidas = 0;
+        bool ativo = false;
+        sf::Vector2f velocidade;
+        float yAnterior = 0.f;
+        bool noChao = false;
+        float tempoAtaque = 0.f;
+        bool ataqueIniciado = false;
+        if (!(entrada >> posicao.x >> posicao.y >> vidas >> ativo
+              >> velocidade.x >> velocidade.y >> yAnterior >> noChao
+              >> tempoAtaque >> ataqueIniciado)) {
+            return false;
+        }
+        Cavetron* cavetron = new Cavetron(posicao, this);
+        cavetron->setJogadores(pJogador1, pJogador2);
+        cavetron->restaurarEstadoBase(
+            vidas, ativo, velocidade, yAnterior, noChao);
+        cavetron->restaurarEstado(tempoAtaque, ataqueIniciado);
+        incluirEntidade(cavetron);
+        return true;
+    }
+
+    if (tipo == "PROJETIL") {
+        sf::Vector2f velocidade;
+        int dano = 0;
+        bool ativo = false;
+        bool atravessaObstaculos = false;
+        if (!(entrada >> posicao.x >> posicao.y
+              >> velocidade.x >> velocidade.y >> dano
+              >> ativo >> atravessaObstaculos)) {
+            return false;
+        }
+        Projetil* projetil = new Projetil(
+            posicao, velocidade, dano, atravessaObstaculos);
+        if (!ativo) {
+            projetil->desativar();
+        }
+        incluirEntidade(projetil);
+        return true;
+    }
+
+    return false;
 }
 
 }

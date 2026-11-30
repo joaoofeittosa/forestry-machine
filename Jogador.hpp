@@ -41,6 +41,12 @@ public:
     void receberDano(int dano);
     void recuperarVida(int vida);
     void adicionarPontos(int pts);
+    int getPontos() const;
+    void restaurarEstado(
+        int vidas, int pontuacao, sf::Vector2f velocidade,
+        bool noChao, bool cimaPressionada,
+        float yAnterior, float xAnterior,
+        float tempoInvulnerabilidade);
     float getYAnterior() const;
     sf::FloatRect getLimitesVisuais() const;
     sf::FloatRect getLimitesVisuaisAnteriores() const;

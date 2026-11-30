@@ -45,9 +45,14 @@ void Gerenciador_Grafico::mostrar()
 
 void Gerenciador_Grafico::processarEventos()
 {
+    textoDigitado.clear();
     while (const std::optional<sf::Event> evento = obj.pollEvent()) {
         if (evento->is<sf::Event::Closed>()) {
             obj.close();
+        }
+        if (const sf::Event::TextEntered* texto =
+                evento->getIf<sf::Event::TextEntered>()) {
+            textoDigitado.push_back(texto->unicode);
         }
     }
 }
@@ -84,6 +89,13 @@ void Gerenciador_Grafico::desenharObjeto(const sf::Drawable& d)
 sf::Vector2i Gerenciador_Grafico::getPosicaoMouse() const
 {
     return sf::Mouse::getPosition(obj);
+}
+
+std::vector<char32_t> Gerenciador_Grafico::consumirTextoDigitado()
+{
+    std::vector<char32_t> resultado;
+    resultado.swap(textoDigitado);
+    return resultado;
 }
 
 

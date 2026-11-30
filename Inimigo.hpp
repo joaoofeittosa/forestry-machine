@@ -2,6 +2,7 @@
 #define INIMIGO_HPP
 
 #include "Personagem.hpp"
+#include <iosfwd>
 
 namespace forestry {
 
@@ -15,10 +16,14 @@ namespace forestry {
         Jogador* pJogador2;
         sf::Texture textura;
         sf::RectangleShape corpo;
+        bool noChao;
+        float yAnterior;
 
         Jogador* getJogadorMaisProximo() const;
         sf::RectangleShape& getCorpo() { return corpo; }
         void moverHorizontal(float deslocamento);
+        void atualizarGravidade();
+        void salvarEstadoBase(const char* tipo);
 
     public:
         Inimigo(sf::Vector2f pos = sf::Vector2f(0.f, 0.f), int maldade = 1);
@@ -33,6 +38,11 @@ namespace forestry {
         virtual void salvar() override;
 
         bool isAtivo() const;
+        float getYAnterior() const;
+        void setNoChao(bool valor);
+        void restaurarEstadoBase(
+            int vidas, bool ativo, sf::Vector2f velocidade,
+            float yAnterior, bool noChao);
         virtual void receberDano(int dano);
         virtual int getDanoPisao() const;
 

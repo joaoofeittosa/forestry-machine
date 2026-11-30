@@ -130,6 +130,11 @@ void Espinhos::executar()
 
 void Espinhos::salvar()
 {
+    if (buffer) {
+        *buffer << "ESPINHOS ";
+        salvarDataBuffer();
+        *buffer << danoEspinhos;
+    }
 }
 
 }

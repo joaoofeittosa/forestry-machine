@@ -105,7 +105,10 @@ void Menu::desenhar() {
 #include "Jogo.hpp"
 #include "Gerenciador_grafico.hpp"
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 namespace forestry {
@@ -118,13 +121,19 @@ Menu::Menu(Jogo* pJ) :
     temFundoVitoria(false),
     texturasOk(false),
     selecionada(0),
+    doisJogadoresSelecionado(false),
     antEsq(false),
     antDir(false),
     antEnter(true),
     antClique(true),
     antMouse(-1, -1),
-    vitoriaFaseFloresta(false),
-    vitoriaFaseCaverna(false)
+    estado(Estado::Principal),
+    resultadoFaseCaverna(false),
+    resultadoVitoria(false),
+    pontosPendentes(0),
+    nomeEquipe(),
+    erroPersistencia(),
+    pontuacoes()
 {
     const char* fontes[] = {
         "Assets/fonte.ttf",
@@ -173,7 +182,8 @@ Menu::Menu(Jogo* pJ) :
         placa.emplace(texPlaca);
         botoes[0].emplace(texPlay);
         botoes[1].emplace(texPlay);
-        botoes[2].emplace(texX);
+        botoes[2].emplace(texPlay);
+        botoes[3].emplace(texX);
     }
 
     if (temFonte) {
@@ -185,8 +195,8 @@ Menu::Menu(Jogo* pJ) :
         titulo->setOutlineColor(contorno);
         titulo->setOutlineThickness(3.f);
 
-        const char* nomes[] = {"1 Jogador", "2 Jogadores", "Sair"};
-        for (int i = 0; i < 3; i++) {
+        const char* nomes[] = {"Jogar", "Ranking", "Carregar", "Sair"};
+        for (int i = 0; i < 4; i++) {
             rotulos[i].emplace(fonte, nomes[i], 24);
             rotulos[i]->setOutlineColor(contorno);
             rotulos[i]->setOutlineThickness(2.f);
@@ -234,16 +244,22 @@ void Menu::posicionar(float largura, float altura)
     }
 
     float topo = altura / 2.f - ph / 2.f;
-    float tamBotao = std::min(pw * 0.22f, ph * 0.11f);
-    float primeiroBotaoY = topo + ph * 0.48f;
-    float espacamentoVertical = ph * 0.17f;
+    float tamBotao = std::min(pw * 0.22f, ph * 0.085f);
+    float primeiroBotaoY = topo + ph * 0.44f;
+    float espacamentoVertical = ph * 0.13f;
 
     if (temFonte) {
         ajustarTexto(*titulo, pw * 0.70f);
         centralizarTexto(*titulo, cx, topo + ph * 0.30f);
     }
 
-    for (int i = 0; i < 3; i++) {
+    if (temFonte && pJogo && !pJogo->temPartidaSalva()) {
+        rotulos[2]->setString("Carregar (indisponivel)");
+    } else if (temFonte) {
+        rotulos[2]->setString("Carregar");
+    }
+
+    for (int i = 0; i < 4; i++) {
         float yBotao = primeiroBotaoY + i * espacamentoVertical;
 
         if (texturasOk) {
@@ -263,43 +279,232 @@ void Menu::posicionar(float largura, float altura)
         if (temFonte) {
             rotulos[i]->setFillColor(i == selecionada ? sf::Color(255, 220, 60)
                                                       : sf::Color(255, 240, 200));
-            ajustarTexto(*rotulos[i], pw * 0.28f);
+            ajustarTexto(*rotulos[i], pw * 0.48f);
             centralizarTexto(*rotulos[i], cx,
                              yBotao + tamBotao * 0.56f + ph * 0.02f);
         }
     }
 }
 
-void Menu::confirmar()
+void Menu::confirmarPrincipal()
 {
     if (!pJogo) {
         return;
     }
     switch (selecionada) {
-        case 0: pJogo->iniciarPartida(false); break;
-        case 1: pJogo->iniciarPartida(true);  break;
-        case 2: pJogo->sair();                break;
+        case 0:
+            erroPersistencia.clear();
+            estado = Estado::SelecionarJogadores;
+            selecionada = 0;
+            break;
+        case 1:
+            carregarPontuacoes();
+            estado = Estado::Ranking;
+            selecionada = 0;
+            break;
+        case 2:
+            if (pJogo->temPartidaSalva()) {
+                if (pJogo->carregarPartida()) {
+                    erroPersistencia.clear();
+                } else {
+                    erroPersistencia = "Falha ao carregar o save.";
+                }
+            }
+            break;
+        case 3:
+            pJogo->sair();
+            break;
     }
+}
+
+void Menu::confirmarSelecao()
+{
+    if (!pJogo) {
+        return;
+    }
+
+    if (estado == Estado::SelecionarJogadores) {
+        if (selecionada == 2) {
+            estado = Estado::Principal;
+            selecionada = 0;
+            return;
+        }
+
+        doisJogadoresSelecionado = selecionada == 1;
+        estado = Estado::SelecionarFase;
+        selecionada = 0;
+        return;
+    }
+
+    if (selecionada == 2) {
+        estado = Estado::SelecionarJogadores;
+        selecionada = doisJogadoresSelecionado ? 1 : 0;
+        return;
+    }
+
+    const bool faseCaverna = selecionada == 1;
+    estado = Estado::Principal;
+    pJogo->iniciarPartida(doisJogadoresSelecionado, faseCaverna);
+}
+
+void Menu::carregarPontuacoes()
+{
+    pontuacoes.clear();
+    erroPersistencia.clear();
+
+    std::error_code erro;
+    const bool existe = std::filesystem::exists("ranking.txt", erro);
+    if (erro) {
+        erroPersistencia = "Nao foi possivel verificar ranking.txt.";
+        std::cerr << "Menu: " << erroPersistencia << std::endl;
+        return;
+    }
+    if (!existe) {
+        return;
+    }
+
+    std::ifstream arquivo("ranking.txt");
+    if (!arquivo.is_open()) {
+        erroPersistencia = "Nao foi possivel abrir ranking.txt.";
+        std::cerr << "Menu: " << erroPersistencia << std::endl;
+        return;
+    }
+
+    std::string linha;
+    while (std::getline(arquivo, linha)) {
+        const std::size_t separador = linha.find('\t');
+        if (separador == std::string::npos) {
+            std::cerr << "Menu: linha invalida ignorada em ranking.txt."
+                      << std::endl;
+            continue;
+        }
+
+        const std::string nome = linha.substr(0, separador);
+        std::istringstream dados(linha.substr(separador + 1));
+        int pontos = 0;
+        if (nome.empty() || !(dados >> pontos) || pontos < 0) {
+            std::cerr << "Menu: pontuacao invalida ignorada em ranking.txt."
+                      << std::endl;
+            continue;
+        }
+        pontuacoes.push_back(std::make_pair(nome, pontos));
+    }
+
+    if (arquivo.bad()) {
+        erroPersistencia = "Erro ao ler ranking.txt.";
+        std::cerr << "Menu: " << erroPersistencia << std::endl;
+        return;
+    }
+
+    std::sort(
+        pontuacoes.begin(), pontuacoes.end(),
+        [](const std::pair<std::string, int>& esquerda,
+           const std::pair<std::string, int>& direita) {
+            return esquerda.second > direita.second;
+        });
+    if (pontuacoes.size() > 10) {
+        pontuacoes.resize(10);
+    }
+}
+
+bool Menu::salvarPontuacao()
+{
+    carregarPontuacoes();
+    if (!erroPersistencia.empty()) {
+        return false;
+    }
+
+    const std::string nome = nomeEquipe.empty() ? "Equipe" : nomeEquipe;
+    pontuacoes.push_back(std::make_pair(nome, pontosPendentes));
+    std::sort(
+        pontuacoes.begin(), pontuacoes.end(),
+        [](const std::pair<std::string, int>& esquerda,
+           const std::pair<std::string, int>& direita) {
+            return esquerda.second > direita.second;
+        });
+    if (pontuacoes.size() > 10) {
+        pontuacoes.resize(10);
+    }
+
+    std::ofstream arquivo("ranking.txt", std::ios::trunc);
+    if (!arquivo.is_open()) {
+        erroPersistencia = "Nao foi possivel salvar ranking.txt.";
+        std::cerr << "Menu: " << erroPersistencia << std::endl;
+        return false;
+    }
+    for (const std::pair<std::string, int>& pontuacao : pontuacoes) {
+        arquivo << pontuacao.first << '\t' << pontuacao.second << '\n';
+    }
+    if (!arquivo) {
+        erroPersistencia = "Erro ao escrever ranking.txt.";
+        std::cerr << "Menu: " << erroPersistencia << std::endl;
+        return false;
+    }
+    return true;
+}
+
+void Menu::confirmarNome()
+{
+    if (salvarPontuacao()) {
+        estado = Estado::Resultado;
+    }
+}
+
+void Menu::iniciarRegistroPontuacao(
+    int pontos, bool faseCaverna, bool venceu)
+{
+    pontosPendentes = std::max(0, pontos);
+    resultadoFaseCaverna = faseCaverna;
+    resultadoVitoria = venceu;
+    nomeEquipe.clear();
+    erroPersistencia.clear();
+    estado = Estado::NomeEquipe;
+    antEnter =
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
 }
 
 void Menu::mostrarVitoriaFaseFloresta()
 {
-    vitoriaFaseFloresta = true;
-    vitoriaFaseCaverna = false;
+    resultadoFaseCaverna = false;
+    resultadoVitoria = true;
+    estado = Estado::Resultado;
 }
 
 void Menu::mostrarVitoriaFaseCaverna()
 {
-    vitoriaFaseFloresta = false;
-    vitoriaFaseCaverna = true;
+    resultadoFaseCaverna = true;
+    resultadoVitoria = true;
+    estado = Estado::Resultado;
 }
 
-void Menu::desenharVitoria(float largura, float altura, bool faseCaverna)
+void Menu::mostrarDerrotaFaseFloresta()
 {
-    fundoVitoria.setSize(sf::Vector2f(largura, altura));
-    pGG->desenharObjeto(fundoVitoria);
+    resultadoFaseCaverna = false;
+    resultadoVitoria = false;
+    estado = Estado::Resultado;
+}
 
-    float larguraTexto = largura * 0.8f;
+void Menu::mostrarDerrotaFaseCaverna()
+{
+    resultadoFaseCaverna = true;
+    resultadoVitoria = false;
+    estado = Estado::Resultado;
+}
+
+void Menu::mostrarPausa()
+{
+    estado = Estado::Pausa;
+    selecionada = 0;
+    antEnter =
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
+}
+
+void Menu::desenharPainel(float largura, float altura, bool fundoCaverna)
+{
+    sf::RectangleShape& fundoAtual = fundoCaverna ? fundoVitoria : fundo;
+    fundoAtual.setSize(sf::Vector2f(largura, altura));
+    pGG->desenharObjeto(fundoAtual);
+
     if (texturasOk) {
         const sf::Vector2u tamanhoPlaca = texPlaca.getSize();
         const float escala = altura * 0.92f
@@ -310,13 +515,92 @@ void Menu::desenharVitoria(float largura, float altura, bool faseCaverna)
             static_cast<float>(tamanhoPlaca.y) / 2.f));
         placa->setPosition(sf::Vector2f(largura / 2.f, altura / 2.f));
         pGG->desenharObjeto(*placa);
+    }
+}
+
+void Menu::desenharLista(
+    float largura, float altura,
+    const std::vector<std::string>& opcoes)
+{
+    desenharPainel(largura, altura, false);
+    if (!temFonte) {
+        return;
+    }
+
+    std::string tituloTela;
+    if (estado == Estado::SelecionarJogadores) {
+        tituloTela = "Escolha os jogadores";
+    } else if (estado == Estado::SelecionarFase) {
+        tituloTela = "Escolha a fase";
+    } else {
+        tituloTela = "Ranking";
+    }
+
+    sf::Text cabecalho(
+        fonte,
+        sf::String::fromUtf8(tituloTela.begin(), tituloTela.end()),
+        32);
+    cabecalho.setFillColor(sf::Color(255, 240, 200));
+    centralizarTexto(cabecalho, largura / 2.f, altura * 0.29f);
+    pGG->desenharObjeto(cabecalho);
+
+    const float espacamento = std::min(
+        42.f, altura * 0.48f
+            / static_cast<float>(std::max<std::size_t>(1, opcoes.size())));
+    const float primeiroY = altura / 2.f
+        - espacamento * static_cast<float>(opcoes.size() - 1) / 2.f;
+    for (std::size_t i = 0; i < opcoes.size(); ++i) {
+        const float y = primeiroY + espacamento * static_cast<float>(i);
+        const bool menuDeEscolha =
+            estado == Estado::SelecionarJogadores
+            || estado == Estado::SelecionarFase;
+        if (menuDeEscolha && texturasOk) {
+            sf::Sprite botao(texPlay);
+            const sf::Vector2u tamanhoBotao = texPlay.getSize();
+            const float tamanhoAlvo = std::min(largura * 0.075f, 54.f);
+            const float escala = tamanhoAlvo
+                / static_cast<float>(tamanhoBotao.x);
+            botao.setScale(sf::Vector2f(escala, escala));
+            botao.setOrigin(sf::Vector2f(
+                static_cast<float>(tamanhoBotao.x) / 2.f,
+                static_cast<float>(tamanhoBotao.y) / 2.f));
+            botao.setPosition(sf::Vector2f(largura * 0.34f, y));
+            botao.setColor(
+                static_cast<int>(i) == selecionada
+                    ? sf::Color::White
+                    : sf::Color(190, 190, 190));
+            pGG->desenharObjeto(botao);
+        }
+
+        sf::Text linha(fonte, opcoes[i], 22);
+        linha.setFillColor(
+            static_cast<int>(i) == selecionada
+                ? sf::Color(255, 220, 60)
+                : sf::Color(255, 240, 200));
+        ajustarTexto(linha, largura * 0.38f);
+        centralizarTexto(
+            linha,
+            menuDeEscolha ? largura * 0.56f : largura / 2.f,
+            y);
+        pGG->desenharObjeto(linha);
+    }
+}
+
+void Menu::desenharResultado(float largura, float altura)
+{
+    desenharPainel(largura, altura, true);
+
+    float larguraTexto = largura * 0.8f;
+    if (texturasOk) {
         larguraTexto = placa->getGlobalBounds().size.x * 0.74f;
     }
 
     if (temFonte) {
-        const std::string mensagemUtf8 = faseCaverna
-            ? u8"Você venceu a fase da Caverna!"
-            : u8"Você venceu a fase da Floresta!";
+        const std::string mensagemUtf8 = resultadoVitoria
+            ? (resultadoFaseCaverna
+                ? u8"Você venceu a fase da Caverna!"
+                : u8"Você venceu a fase da Floresta!")
+            : u8"Você perdeu =(";
         sf::Text mensagem(
             fonte,
             sf::String::fromUtf8(mensagemUtf8.begin(), mensagemUtf8.end()),
@@ -328,7 +612,8 @@ void Menu::desenharVitoria(float largura, float altura, bool faseCaverna)
         centralizarTexto(mensagem, largura / 2.f, altura * 0.46f);
         pGG->desenharObjeto(mensagem);
 
-        const char* textoInstrucao = faseCaverna
+        const char* textoInstrucao = !resultadoVitoria
+            || resultadoFaseCaverna
             ? "Pressione enter para voltar ao menu"
             : "Pressione enter para jogar a fase da Caverna";
         sf::Text instrucao(fonte, textoInstrucao, 20);
@@ -341,6 +626,23 @@ void Menu::desenharVitoria(float largura, float altura, bool faseCaverna)
     }
 }
 
+void Menu::desenharPontuacao(int pontos)
+{
+    if (!pGG || !temFonte) {
+        return;
+    }
+
+    sf::Text texto(
+        fonte,
+        "Pontuacao da equipe: " + std::to_string(std::max(0, pontos)),
+        20);
+    texto.setFillColor(sf::Color(255, 240, 200));
+    texto.setOutlineColor(sf::Color(60, 30, 10));
+    texto.setOutlineThickness(1.f);
+    texto.setPosition(sf::Vector2f(20.f, 78.f));
+    pGG->desenharObjeto(texto);
+}
+
 void Menu::executar()
 {
     if (!pGG) {
@@ -350,111 +652,314 @@ void Menu::executar()
     sf::Vector2u tam = pGG->getTamanhoJanela();
     float largura = static_cast<float>(tam.x);
     float altura = static_cast<float>(tam.y);
+    const bool cima =
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up)
+        || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)
+        || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A);
+    const bool baixo =
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down)
+        || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)
+        || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D);
+    const bool enter =
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
+    const bool espaco =
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space);
+    const bool confirma = enter || espaco;
+    const bool clique =
+        sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
 
-    if (vitoriaFaseFloresta || vitoriaFaseCaverna) {
-        const bool enter =
-            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter);
-        const bool space =
-            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space);
-        const bool clique =
-            sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
-        const bool continuar = vitoriaFaseCaverna
-            ? enter && !antEnter
-            : ((enter || space) && !antEnter) || (clique && !antClique);
-        antEsq = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up)
-            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)
-            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A);
-        antDir = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down)
-            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)
-            || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D);
-        antEnter = enter || space;
-        antClique = clique;
-        antMouse = pGG->getPosicaoMouse();
-
-        if (continuar) {
-            if (vitoriaFaseFloresta) {
-                vitoriaFaseFloresta = false;
-                if (pJogo) {
-                    pJogo->iniciarFaseCaverna();
-                }
-            } else {
-                vitoriaFaseCaverna = false;
-            }
-            return;
+    if (estado == Estado::Principal) {
+        posicionar(largura, altura);
+        if (cima && !antEsq) {
+            selecionada = (selecionada + 3) % 4;
         }
-        desenharVitoria(largura, altura, vitoriaFaseCaverna);
-        return;
-    }
+        if (baixo && !antDir) {
+            selecionada = (selecionada + 1) % 4;
+        }
 
-    posicionar(largura, altura);
-
-    bool esq = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up) ||
-               sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left) ||
-               sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A);
-    bool dir = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down) ||
-               sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right) ||
-               sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D);
-    bool enter = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter) ||
-                 sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space);
-    bool clique = sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
-
-    if (esq && !antEsq) {
-        selecionada = (selecionada + 2) % 3;
-    }
-    if (dir && !antDir) {
-        selecionada = (selecionada + 1) % 3;
-    }
-    bool confirmou = enter && !antEnter;
-
-    sf::Vector2i mp = pGG->getPosicaoMouse();
-    float mx = static_cast<float>(mp.x);
-    float my = static_cast<float>(mp.y);
-
-    if (texturasOk) {
-        if (mp != antMouse) {
-            for (int i = 0; i < 3; i++) {
-                if (botoes[i]->getGlobalBounds().contains(sf::Vector2f(mx, my))) {
+        const sf::Vector2i mouse = pGG->getPosicaoMouse();
+        const sf::Vector2f posMouse(
+            static_cast<float>(mouse.x),
+            static_cast<float>(mouse.y));
+        if (texturasOk && mouse != antMouse) {
+            for (int i = 0; i < 4; ++i) {
+                if (botoes[i]->getGlobalBounds().contains(posMouse)) {
                     selecionada = i;
                 }
             }
         }
-        if (clique && !antClique) {
-            for (int i = 0; i < 3; i++) {
-                if (botoes[i]->getGlobalBounds().contains(sf::Vector2f(mx, my))) {
+
+        bool confirmou = confirma && !antEnter;
+        if (texturasOk && clique && !antClique) {
+            for (int i = 0; i < 4; ++i) {
+                if (botoes[i]->getGlobalBounds().contains(posMouse)) {
                     selecionada = i;
                     confirmou = true;
                 }
             }
         }
-    }
 
-    antEsq = esq;
-    antDir = dir;
-    antEnter = enter;
-    antClique = clique;
-    antMouse = mp;
+        antEsq = cima;
+        antDir = baixo;
+        antEnter = confirma;
+        antClique = clique;
+        antMouse = mouse;
 
-    if (confirmou) {
-        confirmar();
+        if (confirmou) {
+            confirmarPrincipal();
+            return;
+        }
+
+        posicionar(largura, altura);
+        fundo.setSize(sf::Vector2f(largura, altura));
+        pGG->desenharObjeto(fundo);
+        if (texturasOk) {
+            pGG->desenharObjeto(*placa);
+            for (int i = 0; i < 4; ++i) {
+                pGG->desenharObjeto(*botoes[i]);
+            }
+        }
+        if (temFonte) {
+            pGG->desenharObjeto(*titulo);
+            for (int i = 0; i < 4; ++i) {
+                pGG->desenharObjeto(*rotulos[i]);
+            }
+            if (!erroPersistencia.empty()) {
+                sf::Text status(fonte, erroPersistencia, 16);
+                status.setFillColor(sf::Color(255, 100, 100));
+                ajustarTexto(status, largura * 0.6f);
+                centralizarTexto(status, largura / 2.f, altura * 0.91f);
+                pGG->desenharObjeto(status);
+            }
+        }
         return;
     }
 
-    posicionar(largura, altura);
+    if (estado == Estado::SelecionarJogadores
+        || estado == Estado::SelecionarFase) {
+        const std::vector<std::string> opcoes = {
+            estado == Estado::SelecionarJogadores
+                ? "1 jogador" : "Floresta",
+            estado == Estado::SelecionarJogadores
+                ? "2 jogadores" : "Caverna",
+            "Voltar"
+        };
+        if (cima && !antEsq) {
+            selecionada = (selecionada + 2) % 3;
+        }
+        if (baixo && !antDir) {
+            selecionada = (selecionada + 1) % 3;
+        }
 
-    fundo.setSize(sf::Vector2f(largura, altura));
-    pGG->desenharObjeto(fundo);
+        bool confirmouClique = false;
+        const sf::Vector2i mouse = pGG->getPosicaoMouse();
+        if (texturasOk && clique && !antClique) {
+            const float espacamento = std::min(
+                42.f, altura * 0.48f
+                    / static_cast<float>(opcoes.size()));
+            const float primeiroY = altura / 2.f
+                - espacamento * static_cast<float>(opcoes.size() - 1) / 2.f;
+            const sf::Vector2f posMouse(
+                static_cast<float>(mouse.x),
+                static_cast<float>(mouse.y));
+            for (int i = 0; i < static_cast<int>(opcoes.size()); ++i) {
+                const sf::FloatRect limites(
+                    sf::Vector2f(largura * 0.28f,
+                                 primeiroY + espacamento * i - espacamento * 0.4f),
+                    sf::Vector2f(largura * 0.48f, espacamento * 0.8f));
+                if (limites.contains(posMouse)) {
+                    selecionada = i;
+                    confirmouClique = true;
+                    break;
+                }
+            }
+        }
 
-    if (texturasOk) {
-        pGG->desenharObjeto(*placa);
-        for (int i = 0; i < 3; i++) {
-            pGG->desenharObjeto(*botoes[i]);
+        const bool confirmou = confirma && !antEnter;
+        antEsq = cima;
+        antDir = baixo;
+        antEnter = confirma;
+        antClique = clique;
+        if (confirmou || confirmouClique) {
+            confirmarSelecao();
+            return;
+        }
+        desenharLista(largura, altura, opcoes);
+        return;
+    }
+
+    if (estado == Estado::Ranking) {
+        if ((enter || sf::Keyboard::isKeyPressed(
+                 sf::Keyboard::Key::Escape)) && !antEnter) {
+            estado = Estado::Principal;
+            selecionada = 1;
+            antEnter = enter || espaco;
+            return;
+        }
+        antEnter = enter || espaco;
+        std::vector<std::string> linhas;
+        for (std::size_t i = 0; i < pontuacoes.size(); ++i) {
+            std::ostringstream linha;
+            linha << (i + 1) << ". " << pontuacoes[i].first
+                  << " - " << pontuacoes[i].second;
+            linhas.push_back(linha.str());
+        }
+        if (linhas.empty()) {
+            linhas.push_back(erroPersistencia.empty()
+                ? "Ainda nao ha pontuacoes."
+                : erroPersistencia);
+        } else if (!erroPersistencia.empty()) {
+            linhas.push_back(erroPersistencia);
+        }
+        linhas.push_back("Pressione Enter para voltar");
+        selecionada = -1;
+        desenharLista(largura, altura, linhas);
+        return;
+    }
+
+    if (estado == Estado::NomeEquipe) {
+        const std::vector<char32_t> digitados =
+            pGG->consumirTextoDigitado();
+        for (char32_t caractere : digitados) {
+            if (caractere == U'\b' || caractere == 127) {
+                if (!nomeEquipe.empty()) {
+                    nomeEquipe.pop_back();
+                }
+            } else if (caractere >= 32 && caractere <= 126
+                       && nomeEquipe.size() < 24) {
+                nomeEquipe.push_back(static_cast<char>(caractere));
+            }
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Backspace)
+            && !nomeEquipe.empty()) {
+            nomeEquipe.pop_back();
+        }
+        const bool confirmou = enter && !antEnter;
+        antEnter = enter || espaco;
+        if (confirmou) {
+            confirmarNome();
+        }
+
+        desenharPainel(largura, altura, true);
+        if (temFonte) {
+            sf::Text tituloNome(fonte, "Nome da equipe", 32);
+            tituloNome.setFillColor(sf::Color(255, 240, 200));
+            centralizarTexto(tituloNome, largura / 2.f, altura * 0.34f);
+            pGG->desenharObjeto(tituloNome);
+
+            sf::Text nome(fonte, nomeEquipe + "_", 28);
+            nome.setFillColor(sf::Color(255, 220, 60));
+            ajustarTexto(nome, largura * 0.5f);
+            centralizarTexto(nome, largura / 2.f, altura * 0.48f);
+            pGG->desenharObjeto(nome);
+
+            sf::Text instrucao(
+                fonte, "Digite o nome e pressione Enter para salvar", 18);
+            instrucao.setFillColor(sf::Color(255, 240, 200));
+            ajustarTexto(instrucao, largura * 0.58f);
+            centralizarTexto(instrucao, largura / 2.f, altura * 0.62f);
+            pGG->desenharObjeto(instrucao);
+
+            if (!erroPersistencia.empty()) {
+                sf::Text erro(fonte, erroPersistencia, 16);
+                erro.setFillColor(sf::Color(255, 100, 100));
+                ajustarTexto(erro, largura * 0.58f);
+                centralizarTexto(erro, largura / 2.f, altura * 0.70f);
+                pGG->desenharObjeto(erro);
+            }
+        }
+        return;
+    }
+
+    if (estado == Estado::Resultado) {
+        const bool confirmou = enter && !antEnter;
+        antEnter = enter || espaco;
+        antClique = clique;
+        if (confirmou) {
+            if (resultadoVitoria && !resultadoFaseCaverna && pJogo) {
+                estado = Estado::Principal;
+                pJogo->iniciarFaseCaverna();
+            } else {
+                estado = Estado::Principal;
+                selecionada = 0;
+            }
+            return;
+        }
+        desenharResultado(largura, altura);
+        return;
+    }
+
+    const std::vector<std::string> opcoes = {
+        "Continuar",
+        "Salvar partida",
+        "Voltar ao menu"
+    };
+    if (cima && !antEsq) {
+        selecionada = (selecionada + 2) % 3;
+    }
+    if (baixo && !antDir) {
+        selecionada = (selecionada + 1) % 3;
+    }
+    const bool confirmou = enter && !antEnter;
+    antEsq = cima;
+    antDir = baixo;
+    antEnter = enter || espaco;
+    if (confirmou) {
+        if (selecionada == 0) {
+            estado = Estado::Principal;
+            if (pJogo) {
+                pJogo->retomarPartida();
+            }
+        } else if (selecionada == 1) {
+            erroPersistencia = pJogo && pJogo->salvarPartida()
+                ? "Partida salva."
+                : "Falha ao salvar a partida.";
+        } else {
+            estado = Estado::Principal;
+            if (pJogo) {
+                pJogo->retornarMenu();
+            }
         }
     }
 
+    sf::RectangleShape escurecer(sf::Vector2f(largura, altura));
+    escurecer.setFillColor(sf::Color(0, 0, 0, 150));
+    pGG->desenharObjeto(escurecer);
+    if (texturasOk) {
+        const sf::Vector2u tamanhoPlaca = texPlaca.getSize();
+        const float escala = altura * 0.7f
+            / static_cast<float>(tamanhoPlaca.y);
+        placa->setScale(sf::Vector2f(escala, escala));
+        placa->setOrigin(sf::Vector2f(
+            static_cast<float>(tamanhoPlaca.x) / 2.f,
+            static_cast<float>(tamanhoPlaca.y) / 2.f));
+        placa->setPosition(sf::Vector2f(largura / 2.f, altura / 2.f));
+        pGG->desenharObjeto(*placa);
+    }
     if (temFonte) {
-        pGG->desenharObjeto(*titulo);
-        for (int i = 0; i < 3; i++) {
-            pGG->desenharObjeto(*rotulos[i]);
+        sf::Text cabecalho(fonte, "Jogo pausado", 32);
+        cabecalho.setFillColor(sf::Color(255, 240, 200));
+        centralizarTexto(cabecalho, largura / 2.f, altura * 0.34f);
+        pGG->desenharObjeto(cabecalho);
+
+        for (std::size_t i = 0; i < opcoes.size(); ++i) {
+            sf::Text linha(fonte, opcoes[i], 22);
+            linha.setFillColor(
+                static_cast<int>(i) == selecionada
+                    ? sf::Color(255, 220, 60)
+                    : sf::Color(255, 240, 200));
+            centralizarTexto(
+                linha,
+                largura / 2.f,
+                altura * 0.46f + static_cast<float>(i) * 46.f);
+            pGG->desenharObjeto(linha);
+        }
+        if (!erroPersistencia.empty()) {
+            sf::Text status(fonte, erroPersistencia, 16);
+            status.setFillColor(sf::Color(255, 240, 200));
+            ajustarTexto(status, largura * 0.55f);
+            centralizarTexto(status, largura / 2.f, altura * 0.68f);
+            pGG->desenharObjeto(status);
         }
     }
 }

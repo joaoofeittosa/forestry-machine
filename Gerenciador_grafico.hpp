@@ -5,6 +5,7 @@
 #include <SFML/Window.hpp>
 #include <SFML/System.hpp>
 #include <string>
+#include <vector>
 
 
 namespace forestry {
@@ -39,9 +40,11 @@ public:
     void solicitarFoco();
     void fechar();
     sf::Vector2i getPosicaoMouse() const;
+    std::vector<char32_t> consumirTextoDigitado();
     void desenharObjeto(const sf::Drawable& d);
 
-    
+private:
+    std::vector<char32_t> textoDigitado;
 };
 
 

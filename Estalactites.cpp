@@ -125,6 +125,34 @@ void Estalactites::obstaculizar(Jogador* p)
 
 void Estalactites::salvar()
 {
+    if (buffer) {
+        *buffer << "ESTALACTITE ";
+        salvarDataBuffer();
+        *buffer << danoEstalactite << " "
+                << static_cast<int>(estado) << " "
+                << velocidadeQueda << " "
+                << posicaoAnterior.x << " " << posicaoAnterior.y;
+    }
+}
+
+bool Estalactites::restaurarEstado(
+    int estadoSalvo, float velocidade, sf::Vector2f anterior)
+{
+    if (estadoSalvo < static_cast<int>(Estado::Aguardando)
+        || estadoSalvo > static_cast<int>(Estado::Inativa)) {
+        return false;
+    }
+
+    estado = static_cast<Estado>(estadoSalvo);
+    velocidadeQueda = std::max(0.f, velocidade);
+    posicaoAnterior = anterior;
+    if (estado == Estado::Inativa) {
+        corpo.setPosition(sf::Vector2f(-2000.f, -2000.f));
+        corpo.setFillColor(sf::Color::Transparent);
+    } else {
+        corpo.setPosition(getPosicao());
+    }
+    return true;
 }
 
 }

@@ -5,6 +5,7 @@
 
 namespace forestry
 {
+    class Inimigo;
     class Jogador;
 
     class Chao : public Entidade {
@@ -18,6 +19,7 @@ namespace forestry
 
         void definirLimites(float x, float y, float largura, float altura);
         void resolverColisao(Jogador* jogador);
+        void resolverColisao(Inimigo* inimigo);
         virtual void executar();
         virtual void salvar();
     };

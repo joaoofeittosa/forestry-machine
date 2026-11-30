@@ -4,6 +4,9 @@
 #include "Jogador.hpp"
 #include "Projetil.hpp"
 
+#include <algorithm>
+#include <iostream>
+
 namespace forestry {
 
 Cavetron::Cavetron(sf::Vector2f posicao, FaseCaverna* fase)
@@ -15,9 +18,18 @@ Cavetron::Cavetron(sf::Vector2f posicao, FaseCaverna* fase)
     num_vidas = 200;
     corpo.setSize(sf::Vector2f(150.f, 140.f));
     corpo.setPosition(posicao);
-    corpo.setFillColor(sf::Color(92, 63, 117));
-    corpo.setOutlineColor(sf::Color(42, 30, 55));
-    corpo.setOutlineThickness(4.f);
+    if (textura.loadFromFile("Assets/Cavetron.png")) {
+        textura.setSmooth(false);
+        corpo.setTexture(&textura, true);
+        corpo.setFillColor(sf::Color::White);
+    } else {
+        std::cerr << "Cavetron: nao foi possivel carregar "
+                     "Assets/Cavetron.png."
+                  << std::endl;
+        corpo.setFillColor(sf::Color(92, 63, 117));
+        corpo.setOutlineColor(sf::Color(42, 30, 55));
+        corpo.setOutlineThickness(4.f);
+    }
 }
 
 Cavetron::~Cavetron()
@@ -85,6 +97,7 @@ void Cavetron::executar()
 {
     if (!isAtivo()) return;
 
+    atualizarGravidade();
     if (!ataqueDesbloqueado()) {
         ataqueIniciado = false;
         tempoAtaque = 0.f;
@@ -107,7 +120,16 @@ void Cavetron::executar()
 
 void Cavetron::salvar()
 {
-    Inimigo::salvar();
+    salvarEstadoBase("CAVETRON");
+    if (buffer) {
+        *buffer << tempoAtaque << " " << ataqueIniciado;
+    }
+}
+
+void Cavetron::restaurarEstado(float tempo, bool iniciado)
+{
+    tempoAtaque = std::max(0.f, tempo);
+    ataqueIniciado = iniciado;
 }
 
 }

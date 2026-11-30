@@ -29,6 +29,8 @@ private:
     void tratarColisoesJogsProjeteis();
     void tratarColisoesProjeteisObstacs();
     void tratarColisoesJogsChao();
+    void tratarColisoesInimsObstacs();
+    void tratarColisoesInimsChao();
 
 public:
     GerenciadorColisoes();

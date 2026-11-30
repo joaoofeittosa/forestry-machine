@@ -70,9 +70,10 @@ void Rocha::obstaculizar(Jogador* p)
 
 void Rocha::salvar()
 {
-    salvarDataBuffer();
-    if (buffer.is_open()) {
-        buffer << " ROCHA " << altura << std::endl;
+    if (buffer) {
+        *buffer << "ROCHA ";
+        salvarDataBuffer();
+        *buffer << altura;
     }
 }
 

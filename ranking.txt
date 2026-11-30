@@ -1,0 +1,3 @@
+Equipe	2500
+Equipe	1700
+laura	800

@@ -3,6 +3,7 @@
 
 #include "Ente.hpp"
 #include <fstream>
+#include <ostream>
 
 
 namespace forestry {
@@ -12,7 +13,7 @@ class Entidade : public Ente {
 protected:
     float x;
     float y;
-    std::ofstream buffer;
+    std::ostream* buffer;
 
 
 public:
@@ -21,6 +22,7 @@ public:
 
 
     void salvarDataBuffer();
+    void setBuffer(std::ostream* saida);
 
 
     virtual void executar() = 0;

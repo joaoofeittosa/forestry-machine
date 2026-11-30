@@ -13,8 +13,14 @@ namespace forestry {
         Jogador* pJogador2;
         sf::Texture texturaFundo;
 
+    protected:
+        bool restaurarEntidade(
+            const std::string& tipo, std::istream& entrada) override;
+
     public:
-        FaseFloresta(Jogador* jogador1, Jogador* jogador2 = nullptr);
+        FaseFloresta(
+            Jogador* jogador1, Jogador* jogador2 = nullptr,
+            bool criarConteudo = true);
         virtual ~FaseFloresta();
 
         virtual void executar() override;

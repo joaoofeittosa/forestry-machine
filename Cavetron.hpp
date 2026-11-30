@@ -28,6 +28,7 @@ public:
     void mover() override;
     void executar() override;
     void salvar() override;
+    void restaurarEstado(float tempo, bool iniciado);
 };
 
 }

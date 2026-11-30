@@ -47,8 +47,8 @@ bool Projetil::deveAtravessarObstaculos() const
 void Projetil::desativar()
 {
     ativo = false;
-    // Move para fora da área visível e torna transparente até ser removido pela fase
-    corpo.setPosition(sf::Vector2f(-1000.f, -1000.f));
+    setPosicao(sf::Vector2f(-1000.f, -1000.f));
+    corpo.setPosition(getPosicao());
     corpo.setFillColor(sf::Color::Transparent);
 }
 
@@ -72,6 +72,7 @@ void Projetil::executar()
     if (!ativo) return;
 
     corpo.move(velocidade);
+    setPosicao(corpo.getPosition());
 
     if (pGG) {
         const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
@@ -88,6 +89,13 @@ void Projetil::executar()
 
 void Projetil::salvar()
 {
+    if (buffer) {
+        *buffer << "PROJETIL ";
+        salvarDataBuffer();
+        *buffer << velocidade.x << " " << velocidade.y << " "
+                << dano << " " << ativo << " "
+                << atravessarObstaculos;
+    }
 }
 
 }

@@ -22,6 +22,7 @@ namespace forestry {
         void mover() override;
         void executar() override;
         void salvar() override;
+        void restaurarEstado(float tempoRecarga, int direcao);
     };
 
 }

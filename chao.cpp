@@ -1,4 +1,5 @@
 #include "Chao.hpp"
+#include "Inimigo.hpp"
 #include "Jogador.hpp"
 #include <algorithm>
 
@@ -43,11 +44,32 @@ namespace forestry
         }
     }
 
+    void Chao::resolverColisao(Inimigo* inimigo) {
+        if (!inimigo || !inimigo->isAtivo() || !inimigo->getFigura()) {
+            return;
+        }
+
+        sf::Vector2f posicao = inimigo->getPosicao();
+        const sf::Vector2f tamanho =
+            inimigo->getFigura()->getGlobalBounds().size;
+        const float maxY = std::max(
+            y, y + altura - tamanho.y - 40.f);
+        if (posicao.y >= maxY) {
+            posicao.y = maxY;
+            inimigo->setPosicao(posicao);
+            inimigo->getFigura()->setPosition(posicao);
+            inimigo->setNoChao(true);
+        }
+    }
+
     void Chao::executar() {
     }
 
     void Chao::salvar() {
-        salvarDataBuffer();
-        buffer << " CHAO";
+        if (buffer) {
+            *buffer << "CHAO ";
+            salvarDataBuffer();
+            *buffer << largura << " " << altura;
+        }
     }
 }

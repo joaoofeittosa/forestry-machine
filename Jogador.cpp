@@ -200,6 +200,30 @@ void Jogador::adicionarPontos(int pts)
     }
 }
 
+int Jogador::getPontos() const
+{
+    return pontos;
+}
+
+void Jogador::restaurarEstado(
+    int vidas, int pontuacao, sf::Vector2f velocidadeRestaurada,
+    bool estavaNoChao, bool cima,
+    float yAnteriorRestaurado, float xAnteriorRestaurado,
+    float invulnerabilidade)
+{
+    num_vidas = std::clamp(vidas, 0, VIDA_MAXIMA);
+    pontos = std::max(0, pontuacao);
+    velocidade = velocidadeRestaurada;
+    noChao = estavaNoChao;
+    cimaPressionada = cima;
+    yAnterior = yAnteriorRestaurado;
+    xAnterior = xAnteriorRestaurado;
+    tempoInvulnerabilidade = std::max(0.f, invulnerabilidade);
+    const sf::Vector2f posicao = getPosicao();
+    pFig->setPosition(posicao);
+    figuraVisual.setPosition(posicao);
+}
+
 float Jogador::getYAnterior() const
 {
     return yAnterior;
@@ -223,9 +247,14 @@ sf::FloatRect Jogador::getLimitesVisuaisAnteriores() const
 
 void Jogador::salvar()
 {
-    salvarDataBuffer();
-    if (buffer.is_open()) {
-        buffer << num_vidas << " " << pontos << std::endl;
+    if (buffer) {
+        *buffer << "JOGADOR ";
+        salvarDataBuffer();
+        *buffer << num_vidas << " " << pontos << " "
+                << velocidade.x << " " << velocidade.y << " "
+                << noChao << " " << cimaPressionada << " "
+                << yAnterior << " " << xAnterior << " "
+                << tempoInvulnerabilidade;
     }
 }
 

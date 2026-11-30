@@ -33,6 +33,8 @@ public:
     void executar() override;
     void obstaculizar(Jogador* p) override;
     void salvar() override;
+    bool restaurarEstado(
+        int estado, float velocidade, sf::Vector2f posicaoAnterior);
 };
 
 }

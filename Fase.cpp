@@ -36,6 +36,11 @@ void Fase::executar()
     }
 
     gerenciadorColisoes.executar();
+}
+
+void Fase::desenharFase()
+{
+    desenhar();
     listaEntidades.desenharTudo();
 }
 
@@ -53,31 +58,83 @@ void Fase::salvar()
 {
     std::error_code ec;
     std::filesystem::create_directories("jogo.salvo", ec);
+    if (ec) {
+        std::cerr << "[Fase] Falha ao criar diretorio de save: "
+                  << ec.message() << '\n';
+        return;
+    }
 
-    const std::string percurso = "jogo.salvo/" + nomeFase + ".json";
+    const std::string percurso = "jogo.salvo/" + nomeFase + ".txt";
     std::ofstream saida(percurso);
     if (!saida.is_open()) {
         std::cerr << "[Fase] Falha ao abrir " << percurso << " para escrita.\n";
         return;
     }
 
-    saida << "{\n";
-    saida << "  \"fase\": \"" << nomeFase << "\",\n";
-    saida << "  \"entidades\": [\n";
+    if (!serializar(saida)) {
+        std::cerr << "[Fase] Falha ao serializar " << nomeFase << ".\n";
+    }
+}
 
-    bool primeiro = true;
-    Elemento<Entidade>* pEl = listaEntidades.getPrimeiro();
-    while (pEl) {
-        Entidade* pE = pEl->getInfo();
-        if (pE) {
-            if (!primeiro) saida << ",\n";
-            primeiro = false;
-            pE->salvar();
+bool Fase::serializar(std::ostream& saida)
+{
+    std::size_t quantidade = 0;
+    for (Elemento<Entidade>* elemento = listaEntidades.getPrimeiro();
+         elemento;
+         elemento = elemento->getProx()) {
+        if (elemento->getInfo()) {
+            ++quantidade;
         }
-        pEl = pEl->getProx();
     }
 
-    saida << "\n  ]\n}\n";
+    saida << "FASE " << nomeFase << '\n';
+    saida << "ENTIDADES " << quantidade << '\n';
+    for (Elemento<Entidade>* elemento = listaEntidades.getPrimeiro();
+         elemento;
+         elemento = elemento->getProx()) {
+        Entidade* entidade = elemento->getInfo();
+        if (!entidade) {
+            continue;
+        }
+        entidade->setBuffer(&saida);
+        entidade->salvar();
+        entidade->setBuffer(nullptr);
+        if (!saida) {
+            return false;
+        }
+        saida << '\n';
+    }
+    return static_cast<bool>(saida);
+}
+
+bool Fase::restaurar(std::istream& entrada)
+{
+    std::string rotulo;
+    std::string faseSalva;
+    std::size_t quantidade = 0;
+    if (!(entrada >> rotulo >> faseSalva) || rotulo != "FASE"
+        || faseSalva != nomeFase
+        || !(entrada >> rotulo >> quantidade)
+        || rotulo != "ENTIDADES"
+        || quantidade > 512) {
+        std::cerr << "[Fase] Cabecalho de save invalido.\n";
+        return false;
+    }
+
+    for (std::size_t i = 0; i < quantidade; ++i) {
+        std::string tipo;
+        if (!(entrada >> tipo) || !restaurarEntidade(tipo, entrada)) {
+            std::cerr << "[Fase] Nao foi possivel restaurar entidade "
+                      << i + 1 << ".\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+std::string Fase::getNome() const
+{
+    return nomeFase;
 }
 
 void Fase::incluirEntidade(Entidade* pE)

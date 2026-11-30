@@ -46,6 +46,8 @@ private:
     Jogador* pJog1;
     Jogador* pJog2;
     bool jogando;
+    bool pausado;
+    bool antPausa;
 
     void limparPartida();
 
@@ -54,7 +56,12 @@ public:
     explicit Jogo(bool doisJogadores);
     ~Jogo();
 
-    void iniciarPartida(bool doisJogadores);
+    void iniciarPartida(bool doisJogadores, bool faseCaverna = false);
+    bool temPartidaSalva() const;
+    bool carregarPartida();
+    bool salvarPartida();
+    void retomarPartida();
+    void retornarMenu();
     void iniciarFaseCaverna();
     void sair();
     void executar();

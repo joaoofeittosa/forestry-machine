@@ -100,6 +100,7 @@ void Gnomo::executar()
 {
     if (!isAtivo()) return;
 
+    atualizarGravidade();
     if (tempoRecargaAtaque < intervaloAtaque) {
         tempoRecargaAtaque += 1.f;
     }
@@ -108,7 +109,17 @@ void Gnomo::executar()
 
 void Gnomo::salvar()
 {
-    Inimigo::salvar();
+    salvarEstadoBase("GNOMO");
+    if (buffer) {
+        *buffer << tempoRecargaAtaque << " " << direcao;
+    }
+}
+
+void Gnomo::restaurarEstado(float tempoRecarga, int direcaoRestaurada)
+{
+    tempoRecargaAtaque = std::clamp(
+        tempoRecarga, 0.f, intervaloAtaque);
+    direcao = direcaoRestaurada < 0 ? -1 : 1;
 }
 
 }

@@ -259,8 +259,66 @@ void GerenciadorColisoes::tratarColisoesJogsChao()
     }
 }
 
+void GerenciadorColisoes::tratarColisoesInimsObstacs()
+{
+    for (Inimigo* inimigo : LIs) {
+        if (!inimigo || !inimigo->isAtivo() || !inimigo->getFigura()
+            || inimigo->getVelocidade().y < 0.f) {
+            continue;
+        }
+
+        const sf::FloatRect limitesInimigo =
+            inimigo->getFigura()->getGlobalBounds();
+        const float peAnterior =
+            inimigo->getYAnterior() + limitesInimigo.size.y;
+        const float peAtual =
+            limitesInimigo.position.y + limitesInimigo.size.y;
+
+        for (Obstaculo* obstaculo : LOs) {
+            if (!obstaculo || obstaculo->getDano()
+                || !obstaculo->getFigura()) {
+                continue;
+            }
+
+            const sf::FloatRect limitesObstaculo =
+                obstaculo->getFigura()->getGlobalBounds();
+            const bool sobrepoeHorizontalmente =
+                limitesInimigo.position.x
+                    < limitesObstaculo.position.x + limitesObstaculo.size.x
+                && limitesInimigo.position.x + limitesInimigo.size.x
+                    > limitesObstaculo.position.x;
+            const bool cruzouTopo =
+                peAnterior <= limitesObstaculo.position.y + 1.f
+                && peAtual >= limitesObstaculo.position.y
+                && sobrepoeHorizontalmente;
+            if (!cruzouTopo) {
+                continue;
+            }
+
+            sf::Vector2f posicao = inimigo->getPosicao();
+            posicao.y = limitesObstaculo.position.y - limitesInimigo.size.y;
+            inimigo->setPosicao(posicao);
+            inimigo->getFigura()->setPosition(posicao);
+            inimigo->setNoChao(true);
+            break;
+        }
+    }
+}
+
+void GerenciadorColisoes::tratarColisoesInimsChao()
+{
+    if (!pChao) {
+        return;
+    }
+    for (Inimigo* inimigo : LIs) {
+        pChao->resolverColisao(inimigo);
+    }
+}
+
 void GerenciadorColisoes::executar()
 {
+    tratarColisoesInimsObstacs();
+    tratarColisoesInimsChao();
     tratarColisoesJogsObstacs();
     tratarColisoesJogsInims();
     tratarColisoesJogsProjeteis();
