@@ -9,22 +9,30 @@ Projetil::Projetil(
     sf::Vector2f pos,
     sf::Vector2f vel,
     int danoProjetil,
-    bool atravessarObstaculos)
+    bool atravessarObstaculos,
+    bool usarPedra)
     : Entidade(pos),
       velocidade(vel),
       dano(danoProjetil),
       ativo(true),
       atravessarObstaculos(atravessarObstaculos),
-      corpo(sf::Vector2f(48.f, 64.f))
+      ehPedra(usarPedra),
+      corpo(usarPedra
+          ? sf::Vector2f(48.f, 48.f)
+          : sf::Vector2f(48.f, 64.f))
 {
     corpo.setPosition(pos);
     pFig = &corpo;
 
-    if (textura.loadFromFile("Assets/Machado.png")) {
+    const char* caminhoTextura = usarPedra
+        ? "Assets/Pedras.png"
+        : "Assets/Machado.png";
+    if (textura.loadFromFile(caminhoTextura)) {
         textura.setSmooth(false);
         corpo.setTexture(&textura, true);
     } else {
-        std::cerr << "Projetil: nao foi possivel carregar Assets/Machado.png."
+        std::cerr << "Projetil: nao foi possivel carregar "
+                  << caminhoTextura << "."
                   << std::endl;
         corpo.setFillColor(sf::Color(240, 190, 40));
     }
@@ -94,7 +102,7 @@ void Projetil::salvar()
         salvarDataBuffer();
         *buffer << velocidade.x << " " << velocidade.y << " "
                 << dano << " " << ativo << " "
-                << atravessarObstaculos;
+                << atravessarObstaculos << " " << ehPedra;
     }
 }
 

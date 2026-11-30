@@ -219,6 +219,13 @@ void Menu::ajustarTexto(sf::Text& t, float larguraMax)
     }
 }
 
+void Menu::estilizarTexto(sf::Text& t, sf::Color cor, float contorno)
+{
+    t.setFillColor(cor);
+    t.setOutlineColor(sf::Color(60, 30, 10));
+    t.setOutlineThickness(contorno);
+}
+
 void Menu::centralizarTexto(sf::Text& t, float cx, float cy)
 {
     sf::FloatRect b = t.getLocalBounds();
@@ -536,35 +543,53 @@ void Menu::desenharLista(
         tituloTela = "Ranking";
     }
 
+    const bool menuDeEscolha =
+        estado == Estado::SelecionarJogadores
+        || estado == Estado::SelecionarFase;
+    const float alturaPainel = altura * 0.92f;
+    const float topoPainel = (altura - alturaPainel) / 2.f;
+    float larguraPainel = largura * 0.5f;
+    if (texturasOk) {
+        const sf::Vector2u tamanhoPlaca = texPlaca.getSize();
+        larguraPainel = static_cast<float>(tamanhoPlaca.x)
+            * alturaPainel / static_cast<float>(tamanhoPlaca.y);
+    }
+
     sf::Text cabecalho(
         fonte,
         sf::String::fromUtf8(tituloTela.begin(), tituloTela.end()),
-        32);
-    cabecalho.setFillColor(sf::Color(255, 240, 200));
-    centralizarTexto(cabecalho, largura / 2.f, altura * 0.29f);
+        40);
+    estilizarTexto(cabecalho, sf::Color(255, 240, 200), 3.f);
+    ajustarTexto(cabecalho, larguraPainel * 0.7f);
+    centralizarTexto(
+        cabecalho, largura / 2.f, topoPainel + alturaPainel * 0.30f);
     pGG->desenharObjeto(cabecalho);
 
-    const float espacamento = std::min(
+    const float tamanhoBotao = std::min(
+        larguraPainel * 0.22f, alturaPainel * 0.085f);
+    const float primeiroY = topoPainel + alturaPainel * 0.44f;
+    const float espacamentoEscolha = alturaPainel * 0.13f;
+    const float espacamentoRanking = std::min(
         42.f, altura * 0.48f
             / static_cast<float>(std::max<std::size_t>(1, opcoes.size())));
-    const float primeiroY = altura / 2.f
-        - espacamento * static_cast<float>(opcoes.size() - 1) / 2.f;
+    const float primeiroRankingY = altura / 2.f
+        - espacamentoRanking * static_cast<float>(opcoes.size() - 1) / 2.f;
     for (std::size_t i = 0; i < opcoes.size(); ++i) {
-        const float y = primeiroY + espacamento * static_cast<float>(i);
-        const bool menuDeEscolha =
-            estado == Estado::SelecionarJogadores
-            || estado == Estado::SelecionarFase;
+        const float y = menuDeEscolha
+            ? primeiroY + espacamentoEscolha * static_cast<float>(i)
+            : primeiroRankingY + espacamentoRanking * static_cast<float>(i);
         if (menuDeEscolha && texturasOk) {
-            sf::Sprite botao(texPlay);
-            const sf::Vector2u tamanhoBotao = texPlay.getSize();
-            const float tamanhoAlvo = std::min(largura * 0.075f, 54.f);
-            const float escala = tamanhoAlvo
-                / static_cast<float>(tamanhoBotao.x);
+            const sf::Texture& texturaBotao =
+                i == 2 ? texX : texPlay;
+            sf::Sprite botao(texturaBotao);
+            const sf::Vector2u tamanhoTextura = texturaBotao.getSize();
+            const float escala = tamanhoBotao
+                / static_cast<float>(tamanhoTextura.x);
             botao.setScale(sf::Vector2f(escala, escala));
             botao.setOrigin(sf::Vector2f(
-                static_cast<float>(tamanhoBotao.x) / 2.f,
-                static_cast<float>(tamanhoBotao.y) / 2.f));
-            botao.setPosition(sf::Vector2f(largura * 0.34f, y));
+                static_cast<float>(tamanhoTextura.x) / 2.f,
+                static_cast<float>(tamanhoTextura.y) / 2.f));
+            botao.setPosition(sf::Vector2f(largura / 2.f, y));
             botao.setColor(
                 static_cast<int>(i) == selecionada
                     ? sf::Color::White
@@ -572,16 +597,23 @@ void Menu::desenharLista(
             pGG->desenharObjeto(botao);
         }
 
-        sf::Text linha(fonte, opcoes[i], 22);
-        linha.setFillColor(
+        sf::Text linha(fonte, opcoes[i], 24);
+        estilizarTexto(
+            linha,
             static_cast<int>(i) == selecionada
                 ? sf::Color(255, 220, 60)
-                : sf::Color(255, 240, 200));
-        ajustarTexto(linha, largura * 0.38f);
-        centralizarTexto(
-            linha,
-            menuDeEscolha ? largura * 0.56f : largura / 2.f,
-            y);
+                : sf::Color(255, 240, 200),
+            2.f);
+        if (menuDeEscolha) {
+            ajustarTexto(linha, larguraPainel * 0.48f);
+            centralizarTexto(
+                linha,
+                largura / 2.f,
+                y + tamanhoBotao * 0.56f + alturaPainel * 0.02f);
+        } else {
+            ajustarTexto(linha, largura * 0.75f);
+            centralizarTexto(linha, largura / 2.f, y);
+        }
         pGG->desenharObjeto(linha);
     }
 }
@@ -604,10 +636,8 @@ void Menu::desenharResultado(float largura, float altura)
         sf::Text mensagem(
             fonte,
             sf::String::fromUtf8(mensagemUtf8.begin(), mensagemUtf8.end()),
-            42);
-        mensagem.setFillColor(sf::Color(255, 240, 200));
-        mensagem.setOutlineColor(sf::Color(60, 30, 10));
-        mensagem.setOutlineThickness(2.f);
+            40);
+        estilizarTexto(mensagem, sf::Color(255, 240, 200), 3.f);
         ajustarTexto(mensagem, larguraTexto);
         centralizarTexto(mensagem, largura / 2.f, altura * 0.46f);
         pGG->desenharObjeto(mensagem);
@@ -616,10 +646,8 @@ void Menu::desenharResultado(float largura, float altura)
             || resultadoFaseCaverna
             ? "Pressione enter para voltar ao menu"
             : "Pressione enter para jogar a fase da Caverna";
-        sf::Text instrucao(fonte, textoInstrucao, 20);
-        instrucao.setFillColor(sf::Color(255, 240, 200));
-        instrucao.setOutlineColor(sf::Color(60, 30, 10));
-        instrucao.setOutlineThickness(1.f);
+        sf::Text instrucao(fonte, textoInstrucao, 24);
+        estilizarTexto(instrucao, sf::Color(255, 240, 200), 2.f);
         ajustarTexto(instrucao, larguraTexto);
         centralizarTexto(instrucao, largura / 2.f, altura * 0.61f);
         pGG->desenharObjeto(instrucao);
@@ -725,8 +753,8 @@ void Menu::executar()
                 pGG->desenharObjeto(*rotulos[i]);
             }
             if (!erroPersistencia.empty()) {
-                sf::Text status(fonte, erroPersistencia, 16);
-                status.setFillColor(sf::Color(255, 100, 100));
+                sf::Text status(fonte, erroPersistencia, 24);
+                estilizarTexto(status, sf::Color(255, 100, 100), 2.f);
                 ajustarTexto(status, largura * 0.6f);
                 centralizarTexto(status, largura / 2.f, altura * 0.91f);
                 pGG->desenharObjeto(status);
@@ -754,19 +782,26 @@ void Menu::executar()
         bool confirmouClique = false;
         const sf::Vector2i mouse = pGG->getPosicaoMouse();
         if (texturasOk && clique && !antClique) {
-            const float espacamento = std::min(
-                42.f, altura * 0.48f
-                    / static_cast<float>(opcoes.size()));
-            const float primeiroY = altura / 2.f
-                - espacamento * static_cast<float>(opcoes.size() - 1) / 2.f;
+            const float alturaPainel = altura * 0.92f;
+            const float topoPainel = (altura - alturaPainel) / 2.f;
+            const sf::Vector2u tamanhoPlaca = texPlaca.getSize();
+            const float larguraPainel =
+                static_cast<float>(tamanhoPlaca.x) * alturaPainel
+                / static_cast<float>(tamanhoPlaca.y);
+            const float tamanhoBotao = std::min(
+                larguraPainel * 0.22f, alturaPainel * 0.085f);
+            const float primeiroY = topoPainel + alturaPainel * 0.44f;
+            const float espacamento = alturaPainel * 0.13f;
             const sf::Vector2f posMouse(
                 static_cast<float>(mouse.x),
                 static_cast<float>(mouse.y));
             for (int i = 0; i < static_cast<int>(opcoes.size()); ++i) {
                 const sf::FloatRect limites(
-                    sf::Vector2f(largura * 0.28f,
-                                 primeiroY + espacamento * i - espacamento * 0.4f),
-                    sf::Vector2f(largura * 0.48f, espacamento * 0.8f));
+                    sf::Vector2f(
+                        largura / 2.f - larguraPainel * 0.25f,
+                        primeiroY + espacamento * i - tamanhoBotao * 0.5f),
+                    sf::Vector2f(
+                        larguraPainel * 0.5f, espacamento));
                 if (limites.contains(posMouse)) {
                     selecionada = i;
                     confirmouClique = true;
@@ -842,27 +877,27 @@ void Menu::executar()
 
         desenharPainel(largura, altura, true);
         if (temFonte) {
-            sf::Text tituloNome(fonte, "Nome da equipe", 32);
-            tituloNome.setFillColor(sf::Color(255, 240, 200));
+            sf::Text tituloNome(fonte, "Nome da equipe", 40);
+            estilizarTexto(tituloNome, sf::Color(255, 240, 200), 3.f);
             centralizarTexto(tituloNome, largura / 2.f, altura * 0.34f);
             pGG->desenharObjeto(tituloNome);
 
-            sf::Text nome(fonte, nomeEquipe + "_", 28);
-            nome.setFillColor(sf::Color(255, 220, 60));
+            sf::Text nome(fonte, nomeEquipe + "_", 24);
+            estilizarTexto(nome, sf::Color(255, 220, 60), 2.f);
             ajustarTexto(nome, largura * 0.5f);
             centralizarTexto(nome, largura / 2.f, altura * 0.48f);
             pGG->desenharObjeto(nome);
 
             sf::Text instrucao(
-                fonte, "Digite o nome e pressione Enter para salvar", 18);
-            instrucao.setFillColor(sf::Color(255, 240, 200));
+                fonte, "Digite o nome e pressione Enter para salvar", 24);
+            estilizarTexto(instrucao, sf::Color(255, 240, 200), 2.f);
             ajustarTexto(instrucao, largura * 0.58f);
             centralizarTexto(instrucao, largura / 2.f, altura * 0.62f);
             pGG->desenharObjeto(instrucao);
 
             if (!erroPersistencia.empty()) {
-                sf::Text erro(fonte, erroPersistencia, 16);
-                erro.setFillColor(sf::Color(255, 100, 100));
+                sf::Text erro(fonte, erroPersistencia, 24);
+                estilizarTexto(erro, sf::Color(255, 100, 100), 2.f);
                 ajustarTexto(erro, largura * 0.58f);
                 centralizarTexto(erro, largura / 2.f, altura * 0.70f);
                 pGG->desenharObjeto(erro);
@@ -937,17 +972,19 @@ void Menu::executar()
         pGG->desenharObjeto(*placa);
     }
     if (temFonte) {
-        sf::Text cabecalho(fonte, "Jogo pausado", 32);
-        cabecalho.setFillColor(sf::Color(255, 240, 200));
+        sf::Text cabecalho(fonte, "Jogo pausado", 40);
+        estilizarTexto(cabecalho, sf::Color(255, 240, 200), 3.f);
         centralizarTexto(cabecalho, largura / 2.f, altura * 0.34f);
         pGG->desenharObjeto(cabecalho);
 
         for (std::size_t i = 0; i < opcoes.size(); ++i) {
-            sf::Text linha(fonte, opcoes[i], 22);
-            linha.setFillColor(
+            sf::Text linha(fonte, opcoes[i], 24);
+            estilizarTexto(
+                linha,
                 static_cast<int>(i) == selecionada
                     ? sf::Color(255, 220, 60)
-                    : sf::Color(255, 240, 200));
+                    : sf::Color(255, 240, 200),
+                2.f);
             centralizarTexto(
                 linha,
                 largura / 2.f,
@@ -955,8 +992,8 @@ void Menu::executar()
             pGG->desenharObjeto(linha);
         }
         if (!erroPersistencia.empty()) {
-            sf::Text status(fonte, erroPersistencia, 16);
-            status.setFillColor(sf::Color(255, 240, 200));
+            sf::Text status(fonte, erroPersistencia, 24);
+            estilizarTexto(status, sf::Color(255, 240, 200), 2.f);
             ajustarTexto(status, largura * 0.55f);
             centralizarTexto(status, largura / 2.f, altura * 0.68f);
             pGG->desenharObjeto(status);

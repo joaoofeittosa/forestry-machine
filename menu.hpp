@@ -57,6 +57,7 @@ private:
 
     void posicionar(float largura, float altura);
     void ajustarTexto(sf::Text& t, float larguraMax);
+    void estilizarTexto(sf::Text& t, sf::Color cor, float contorno);
     void centralizarTexto(sf::Text& t, float cx, float cy);
     void desenharPainel(float largura, float altura, bool fundoCaverna);
     void desenharResultado(float largura, float altura);
