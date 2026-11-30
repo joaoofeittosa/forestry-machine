@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <iostream>
 #include <random>
+#include <sstream>
 #include <vector>
 
 namespace forestry {
@@ -71,30 +72,13 @@ void FaseFloresta::criarObstaculo() {
     const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
     const float escalaX = static_cast<float>(tamanhoJanela.x) / 1250.f;
     const float escalaY = static_cast<float>(tamanhoJanela.y) / 700.f;
-    const std::vector<sf::Vector2f> plataformasCentrais = {
-        sf::Vector2f(430.f, 400.f),
-        sf::Vector2f(620.f, 400.f)
+    const std::vector<sf::Vector2f> plataformas = {
+        sf::Vector2f(40.f, 555.f),
+        sf::Vector2f(180.f, 485.f),
+        sf::Vector2f(345.f, 555.f),
+        sf::Vector2f(1150.f, 555.f)
     };
-    std::vector<sf::Vector2f> plataformasLaterais = {
-        sf::Vector2f(50.f, 500.f),
-        sf::Vector2f(240.f, 500.f),
-        sf::Vector2f(810.f, 500.f),
-        sf::Vector2f(1000.f, 500.f),
-        sf::Vector2f(1120.f, 500.f)
-    };
-    std::shuffle(plataformasLaterais.begin(), plataformasLaterais.end(),
-                 geradorAleatorio());
-    const int quantidadeRochas = sortearQuantidade();
-
-    for (const sf::Vector2f& referencia : plataformasCentrais) {
-        const sf::Vector2f posicao(
-            referencia.x * escalaX,
-            referencia.y * escalaY);
-        incluirEntidade(new Rocha(
-            posicao, 50, "Assets/Rocha_Floresta.PNG"));
-    }
-    for (int i = 0; i < quantidadeRochas - 2; ++i) {
-        const sf::Vector2f& referencia = plataformasLaterais[i];
+    for (const sf::Vector2f& referencia : plataformas) {
         incluirEntidade(new Rocha(
             sf::Vector2f(referencia.x * escalaX, referencia.y * escalaY),
             50, "Assets/Rocha_Floresta.PNG"));
@@ -102,14 +86,10 @@ void FaseFloresta::criarObstaculo() {
 
     const float linhaDoChao = static_cast<float>(tamanhoJanela.y) - 40.f;
     const float alturaEspinhos = 97.f;
-    std::vector<float> posicoesEspinhos = {
-        80.f, 230.f, 380.f, 530.f, 680.f, 830.f, 980.f, 1130.f
+    const std::vector<float> posicoesEspinhos = {
+        650.f, 850.f, 1010.f
     };
-    std::shuffle(posicoesEspinhos.begin(), posicoesEspinhos.end(),
-                 geradorAleatorio());
-    const int quantidadeEspinhos = sortearQuantidade();
-    for (int i = 0; i < quantidadeEspinhos; ++i) {
-        const float x = posicoesEspinhos[i];
+    for (const float x : posicoesEspinhos) {
         incluirEntidade(new Espinhos(
             sf::Vector2f(x * escalaX, linhaDoChao - alturaEspinhos)));
     }
@@ -217,8 +197,18 @@ bool FaseFloresta::restaurarEntidade(
               >> ativo >> atravessaObstaculos)) {
             return false;
         }
+        std::string dadosAdicionais;
+        std::getline(entrada, dadosAdicionais);
+        bool ehPedra = false;
+        if (dadosAdicionais.find_first_not_of(" \t\r")
+            != std::string::npos) {
+            std::istringstream campos(dadosAdicionais);
+            if (!(campos >> ehPedra)) return false;
+            std::string campoExtra;
+            if (campos >> campoExtra) return false;
+        }
         Projetil* projetil = new Projetil(
-            posicao, velocidade, dano, atravessaObstaculos);
+            posicao, velocidade, dano, atravessaObstaculos, ehPedra);
         if (!ativo) {
             projetil->desativar();
         }

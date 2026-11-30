@@ -12,6 +12,7 @@
 #include <cmath>
 #include <iostream>
 #include <random>
+#include <sstream>
 #include <vector>
 
 namespace forestry {
@@ -83,8 +84,9 @@ void FaseCaverna::criarObstaculo()
     const float escalaX = static_cast<float>(janela.x) / 1250.f;
     const float escalaY = static_cast<float>(janela.y) / 700.f;
     const std::vector<sf::Vector2f> plataformas = {
-        sf::Vector2f(790.f, 500.f),
-        sf::Vector2f(970.f, 500.f)
+        sf::Vector2f(550.f, 560.f),
+        sf::Vector2f(710.f, 500.f),
+        sf::Vector2f(840.f, 560.f)
     };
 
     for (const sf::Vector2f& referencia : plataformas) {
@@ -95,14 +97,21 @@ void FaseCaverna::criarObstaculo()
             "Assets/Rocha_Caverna.png"));
     }
 
-    std::vector<float> posicoesEstalactites = {
-        100.f, 250.f, 400.f, 550.f, 700.f, 850.f, 1000.f, 1150.f
+    const float linhaDoChao = static_cast<float>(janela.y) - 40.f;
+    const float alturaEspinhos = 97.f * escalaY;
+    const std::vector<float> posicoesEspinhos = {
+        185.f, 397.f
     };
-    std::shuffle(posicoesEstalactites.begin(),
-                 posicoesEstalactites.end(), geradorAleatorio());
-    const int quantidadeEstalactites = sortearQuantidade();
-    for (int i = 0; i < quantidadeEstalactites; ++i) {
-        const float x = posicoesEstalactites[i];
+    for (const float x : posicoesEspinhos) {
+        incluirEntidade(new Espinhos(
+            sf::Vector2f(
+                x * escalaX, linhaDoChao - alturaEspinhos)));
+    }
+
+    const std::vector<float> posicoesEstalactites = {
+        230.f, 520.f, 840.f
+    };
+    for (const float x : posicoesEstalactites) {
         Estalactites* estalactite = new Estalactites(
             sf::Vector2f(x * escalaX, 0.f), 15);
         estalactite->setJogadores(pJogador1, pJogador2);
@@ -115,10 +124,14 @@ void FaseCaverna::criarInimigos()
     const sf::Vector2u janela = pGG->getTamanhoJanela();
     const float linhaDosPes = static_cast<float>(janela.y) - 40.f;
     const float larguraInimigo = 120.f;
+    const float larguraCavetron = 225.f;
+    const float alturaCavetron = 210.f;
+    const float margemCavetron = 40.f;
     const float margem = 16.f;
     const float centroCavetron = static_cast<float>(janela.x) / 2.f;
     const float posicaoCavetronX = std::max(
-        0.f, static_cast<float>(janela.x) - 170.f);
+        0.f, static_cast<float>(janela.x)
+            - larguraCavetron - margemCavetron);
     const int quantidadeMineiros = sortearQuantidade();
     const float espaco = (static_cast<float>(janela.x)
         - 2.f * margem - larguraInimigo) / 9.f;
@@ -143,7 +156,7 @@ void FaseCaverna::criarInimigos()
 
     Cavetron* cavetron = new Cavetron(
         sf::Vector2f(posicaoCavetronX,
-                     std::max(0.f, linhaDosPes - 140.f)),
+                     std::max(0.f, linhaDosPes - alturaCavetron)),
         this);
     cavetron->setJogadores(pJogador1, pJogador2);
     incluirEntidade(cavetron);
@@ -202,6 +215,13 @@ bool FaseCaverna::restaurarEntidade(
         return true;
     }
 
+    if (tipo == "ESPINHOS") {
+        int dano = 0;
+        if (!(entrada >> posicao.x >> posicao.y >> dano)) return false;
+        incluirEntidade(new Espinhos(posicao, dano));
+        return true;
+    }
+
     if (tipo == "MINEIRO") {
         int vidas = 0;
         bool ativo = false;
@@ -256,8 +276,18 @@ bool FaseCaverna::restaurarEntidade(
               >> ativo >> atravessaObstaculos)) {
             return false;
         }
+        std::string dadosAdicionais;
+        std::getline(entrada, dadosAdicionais);
+        bool ehPedra = false;
+        if (dadosAdicionais.find_first_not_of(" \t\r")
+            != std::string::npos) {
+            std::istringstream campos(dadosAdicionais);
+            if (!(campos >> ehPedra)) return false;
+            std::string campoExtra;
+            if (campos >> campoExtra) return false;
+        }
         Projetil* projetil = new Projetil(
-            posicao, velocidade, dano, atravessaObstaculos);
+            posicao, velocidade, dano, atravessaObstaculos, ehPedra);
         if (!ativo) {
             projetil->desativar();
         }
