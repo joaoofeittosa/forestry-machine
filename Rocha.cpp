@@ -5,15 +5,13 @@
 #include <random>
 
 namespace forestry {
-
 namespace {
 const float LARGURA_ROCHA = 130.f;
-
 bool ocorrerDanoDaPlataforma()
 {
-    static std::mt19937 gerador(std::random_device{}());
-    return std::uniform_int_distribution<int>(
-        1, 1000000)(gerador) == 1;
+      static std::mt19937 gerador(std::random_device{}());
+      return std::uniform_int_distribution<int>(
+            1, 1000000)(gerador) == 1;
 }
 }
 
@@ -24,24 +22,20 @@ Rocha::Rocha(
     : Obstaculo(posicao, false),
       altura(std::max(1, altura))
 {
-    sf::RectangleShape* retangulo = new sf::RectangleShape(
-        sf::Vector2f(LARGURA_ROCHA, static_cast<float>(this->altura)));
-    retangulo->setPosition(posicao);
+    corpo.setSize(sf::Vector2f(LARGURA_ROCHA, static_cast<float>(this->altura)));
+    corpo.setPosition(posicao);
     if (textura.loadFromFile(caminhoTextura)) {
-        retangulo->setTexture(&textura, true);
-        retangulo->setFillColor(sf::Color::White);
+        corpo.setTexture(&textura, true);
+        corpo.setFillColor(sf::Color::White);
     } else {
         std::cerr << "Rocha: nao foi possivel carregar " << caminhoTextura
                   << "." << std::endl;
-        retangulo->setFillColor(sf::Color::Green);
+        corpo.setFillColor(sf::Color::Green);
     }
-    pFig = retangulo;
 }
 
 Rocha::~Rocha()
 {
-    delete pFig;
-    pFig = nullptr;
 }
 
 void Rocha::executar()
@@ -51,7 +45,7 @@ void Rocha::executar()
 void Rocha::obstaculizar(Jogador* p)
 {
     if (p && p->getVelocidade().y > 0.f) {
-        const sf::FloatRect limitesRocha = pFig->getGlobalBounds();
+          const sf::FloatRect limitesRocha = pFig->getGlobalBounds();
         const sf::FloatRect jogadorAtual = p->getLimitesVisuais();
         const sf::FloatRect jogadorAnterior =
             p->getLimitesVisuaisAnteriores();
@@ -72,7 +66,6 @@ void Rocha::obstaculizar(Jogador* p)
             p->receberDano(5);
         }
     }
-
     resolverColisaoPlataforma(p);
 }
 
@@ -84,5 +77,4 @@ void Rocha::salvar()
         *buffer << altura;
     }
 }
-
 }

@@ -8,7 +8,6 @@ namespace forestry {
 
 class Rocha : public Obstaculo {
 private:
-    sf::Texture textura;
     int altura;
 
 public:
@@ -17,12 +16,10 @@ public:
         int altura = 50,
         const std::string& caminhoTextura = "Assets/Rocha_Floresta.PNG");
     ~Rocha() override;
-
     void executar() override;
     void obstaculizar(Jogador* p) override;
     void salvar() override;
 };
 
 }
-
 #endif

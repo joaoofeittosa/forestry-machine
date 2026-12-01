@@ -1,10 +1,8 @@
 #include "Projetil.hpp"
-#include "Jogador.hpp"
-#include "Gerenciador_grafico.hpp"
-#include <iostream>
-
-namespace forestry {
-
+  #include "Jogador.hpp"
+  #include "Gerenciador_grafico.hpp"
+  #include <iostream>
+  namespace forestry {
 Projetil::Projetil(
     sf::Vector2f pos,
     sf::Vector2f vel,
@@ -16,25 +14,24 @@ Projetil::Projetil(
       dano(danoProjetil),
       ativo(true),
       atravessarObstaculos(atravessarObstaculos),
-      ehPedra(usarPedra),
-      corpo(usarPedra
-          ? sf::Vector2f(48.f, 48.f)
-          : sf::Vector2f(48.f, 64.f))
+      ehPedra(usarPedra)
 {
+    corpo.setSize(usarPedra
+        ? sf::Vector2f(48.f, 48.f)
+        : sf::Vector2f(48.f, 64.f));
     corpo.setPosition(pos);
     pFig = &corpo;
-
     const char* caminhoTextura = usarPedra
-        ? "Assets/Pedras.png"
-        : "Assets/Machado.png";
+          ? "Assets/Pedras.png"
+          : "Assets/Machado.png";
     if (textura.loadFromFile(caminhoTextura)) {
-        textura.setSmooth(false);
-        corpo.setTexture(&textura, true);
+          textura.setSmooth(false);
+          corpo.setTexture(&textura, true);
     } else {
-        std::cerr << "Projetil: nao foi possivel carregar "
-                  << caminhoTextura << "."
-                  << std::endl;
-        corpo.setFillColor(sf::Color(240, 190, 40));
+          std::cerr << "Projetil: nao foi possivel carregar "
+                   << caminhoTextura << "."
+                   << std::endl;
+          corpo.setFillColor(sf::Color(240, 190, 40));
     }
 }
 
@@ -63,7 +60,6 @@ void Projetil::desativar()
 void Projetil::danificar(Jogador* pJ)
 {
     if (!ativo || !pJ) return;
-
     pJ->receberDano(dano);
     desativar();
 }
@@ -71,17 +67,14 @@ void Projetil::danificar(Jogador* pJ)
 void Projetil::colidirObstaculo()
 {
     if (!ativo) return;
-
     desativar();
 }
 
 void Projetil::executar()
 {
     if (!ativo) return;
-
     corpo.move(velocidade);
     setPosicao(corpo.getPosition());
-
     if (pGG) {
         const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
         const sf::Vector2f posicao = corpo.getPosition();
@@ -101,9 +94,8 @@ void Projetil::salvar()
         *buffer << "PROJETIL ";
         salvarDataBuffer();
         *buffer << velocidade.x << " " << velocidade.y << " "
-                << dano << " " << ativo << " "
-                << atravessarObstaculos << " " << ehPedra;
+                 << dano << " " << ativo << " "
+                 << atravessarObstaculos << " " << ehPedra;
     }
 }
-
 }

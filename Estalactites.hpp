@@ -12,9 +12,6 @@ private:
         Caindo,
         Inativa
     };
-
-    sf::Texture textura;
-    sf::RectangleShape corpo;
     int danoEstalactite;
     Estado estado;
     float velocidadeQueda;
@@ -27,9 +24,7 @@ public:
         sf::Vector2f posicao = sf::Vector2f(0.f, 0.f),
         int dano = 15);
     ~Estalactites() override;
-
     void setJogadores(Jogador* jogador1, Jogador* jogador2 = nullptr);
-    sf::FloatRect getLimitesDano() const;
     void executar() override;
     void obstaculizar(Jogador* p) override;
     void salvar() override;
@@ -38,5 +33,4 @@ public:
 };
 
 }
-
 #endif

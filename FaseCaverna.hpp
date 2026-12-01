@@ -11,10 +11,7 @@ class Mineiro;
 
 class FaseCaverna : public Fase {
 private:
-    Jogador* pJogador1;
-    Jogador* pJogador2;
     std::vector<Mineiro*> mineiros;
-    sf::Texture texturaFundo;
 
 protected:
     bool restaurarEntidade(
@@ -24,9 +21,6 @@ public:
     FaseCaverna(
         Jogador* jogador1, Jogador* jogador2 = nullptr,
         bool criarConteudo = true);
-    ~FaseCaverna() override;
-
-    void executar() override;
     void criarInimigos() override;
     void criarPlataformas() override;
     void criarObstaculos() override;
@@ -36,5 +30,4 @@ public:
 };
 
 }
-
 #endif
