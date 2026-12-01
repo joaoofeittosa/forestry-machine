@@ -8,7 +8,10 @@ namespace forestry {
     class Gnomo : public Inimigo {
     private:
         float alcancePerseguicao;
+        float alcanceAtaque;
         float velocidadePatrulha;
+        float tempoRecargaAtaque;
+        float intervaloAtaque;
         int direcao;
 
     public:
@@ -19,6 +22,7 @@ namespace forestry {
         void mover() override;
         void executar() override;
         void salvar() override;
+        void restaurarEstado(float tempoRecarga, int direcao);
     };
 
 }

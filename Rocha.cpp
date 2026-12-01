@@ -1,37 +1,41 @@
 #include "Rocha.hpp"
 #include "Jogador.hpp"
-
 #include <algorithm>
 #include <iostream>
+#include <random>
 
 namespace forestry {
-
 namespace {
 const float LARGURA_ROCHA = 130.f;
+bool ocorrerDanoDaPlataforma()
+{
+      static std::mt19937 gerador(std::random_device{}());
+      return std::uniform_int_distribution<int>(
+            1, 1000000)(gerador) == 1;
+}
 }
 
-Rocha::Rocha(sf::Vector2f posicao, int altura)
+Rocha::Rocha(
+    sf::Vector2f posicao,
+    int altura,
+    const std::string& caminhoTextura)
     : Obstaculo(posicao, false),
       altura(std::max(1, altura))
 {
-    sf::RectangleShape* retangulo = new sf::RectangleShape(
-        sf::Vector2f(LARGURA_ROCHA, static_cast<float>(this->altura)));
-    retangulo->setPosition(posicao);
-    if (textura.loadFromFile("Assets/Rocha.PNG")) {
-        retangulo->setTexture(&textura, true);
-        retangulo->setFillColor(sf::Color::White);
+    corpo.setSize(sf::Vector2f(LARGURA_ROCHA, static_cast<float>(this->altura)));
+    corpo.setPosition(posicao);
+    if (textura.loadFromFile(caminhoTextura)) {
+        corpo.setTexture(&textura, true);
+        corpo.setFillColor(sf::Color::White);
     } else {
-        std::cerr << "Rocha: nao foi possivel carregar a textura da floresta."
-                  << std::endl;
-        retangulo->setFillColor(sf::Color::Green);
+        std::cerr << "Rocha: nao foi possivel carregar " << caminhoTextura
+                  << "." << std::endl;
+        corpo.setFillColor(sf::Color::Green);
     }
-    pFig = retangulo;
 }
 
 Rocha::~Rocha()
 {
-    delete pFig;
-    pFig = nullptr;
 }
 
 void Rocha::executar()
@@ -40,103 +44,37 @@ void Rocha::executar()
 
 void Rocha::obstaculizar(Jogador* p)
 {
-    if (!p || !p->getFigura() || !pFig) {
-        return;
+    if (p && p->getVelocidade().y > 0.f) {
+          const sf::FloatRect limitesRocha = pFig->getGlobalBounds();
+        const sf::FloatRect jogadorAtual = p->getLimitesVisuais();
+        const sf::FloatRect jogadorAnterior =
+            p->getLimitesVisuaisAnteriores();
+        const float peAnterior =
+            jogadorAnterior.position.y + jogadorAnterior.size.y;
+        const float peAtual =
+            jogadorAtual.position.y + jogadorAtual.size.y;
+        const bool sobrepoeHorizontalmente =
+            jogadorAtual.position.x
+                < limitesRocha.position.x + limitesRocha.size.x
+            && jogadorAtual.position.x + jogadorAtual.size.x
+                > limitesRocha.position.x;
+        const bool pousouNaRocha =
+            peAnterior <= limitesRocha.position.y + 1.f
+            && peAtual >= limitesRocha.position.y - 1.f
+            && sobrepoeHorizontalmente;
+        if (pousouNaRocha && ocorrerDanoDaPlataforma()) {
+            p->receberDano(5);
+        }
     }
-
-    const sf::FloatRect jogador = p->getLimitesVisuais();
-    const sf::FloatRect jogadorAnterior = p->getLimitesVisuaisAnteriores();
-    const sf::FloatRect limitesColisao = p->getFigura()->getGlobalBounds();
-    const sf::FloatRect rocha = pFig->getGlobalBounds();
-    const sf::Vector2f velocidade = p->getVelocidade();
-    const float esquerda = rocha.position.x;
-    const float direita = esquerda + rocha.size.x;
-    const float topo = rocha.position.y;
-    const float base = topo + rocha.size.y;
-    const bool sobrepoeHorizontalmente =
-        jogador.position.x < direita
-        && jogador.position.x + jogador.size.x > esquerda;
-    const float peAnterior =
-        jogadorAnterior.position.y + jogadorAnterior.size.y;
-    const float peAtual = jogador.position.y + jogador.size.y;
-    const bool sobrepoeVerticalmente =
-        jogador.position.y < base
-        && jogador.position.y + jogador.size.y >= topo - 1.f;
-    const bool cruzouTopo =
-        velocidade.y > 0.f
-        && peAnterior <= topo + 1.f
-        && peAtual >= topo - 1.f
-        && sobrepoeHorizontalmente;
-    const bool cruzouBase =
-        velocidade.y < 0.f
-        && jogadorAnterior.position.y >= base
-        && jogador.position.y <= base
-        && sobrepoeHorizontalmente;
-    const bool cruzouLadoEsquerdo =
-        velocidade.x > 0.f
-        && jogadorAnterior.position.x + jogadorAnterior.size.x <= esquerda
-        && jogador.position.x + jogador.size.x >= esquerda
-        && sobrepoeVerticalmente;
-    const bool cruzouLadoDireito =
-        velocidade.x < 0.f
-        && jogadorAnterior.position.x >= direita
-        && jogador.position.x <= direita
-        && sobrepoeVerticalmente;
-    const bool contatoTopo =
-        velocidade.y >= 0.f
-        && peAnterior <= topo + 1.f
-        && peAtual >= topo - 1.f
-        && sobrepoeHorizontalmente;
-
-    sf::Vector2f posicao = p->getPosicao();
-    if (cruzouTopo) {
-        posicao.y = topo - limitesColisao.size.y;
-        p->setPosicao(posicao);
-        p->getFigura()->setPosition(posicao);
-        p->setNoChao(true);
-    } else if (cruzouBase) {
-        posicao.y += base - jogador.position.y;
-        p->setPosicao(posicao);
-        p->getFigura()->setPosition(posicao);
-        p->setNoChao(false);
-
-        sf::Vector2f novaVelocidade = velocidade;
-        novaVelocidade.y = 0.f;
-        p->setVelocidade(novaVelocidade);
-    } else if (cruzouLadoEsquerdo) {
-        const float deslocamentoDireita =
-            jogador.position.x + jogador.size.x - posicao.x;
-        posicao.x = esquerda - deslocamentoDireita;
-        p->setPosicao(posicao);
-        p->getFigura()->setPosition(posicao);
-
-        sf::Vector2f novaVelocidade = velocidade;
-        novaVelocidade.x = 0.f;
-        p->setVelocidade(novaVelocidade);
-    } else if (cruzouLadoDireito) {
-        const float deslocamentoEsquerda =
-            jogador.position.x - posicao.x;
-        posicao.x = direita - deslocamentoEsquerda;
-        p->setPosicao(posicao);
-        p->getFigura()->setPosition(posicao);
-
-        sf::Vector2f novaVelocidade = velocidade;
-        novaVelocidade.x = 0.f;
-        p->setVelocidade(novaVelocidade);
-    } else if (contatoTopo) {
-        posicao.y = topo - limitesColisao.size.y;
-        p->setPosicao(posicao);
-        p->getFigura()->setPosition(posicao);
-        p->setNoChao(true);
-    }
+    resolverColisaoPlataforma(p);
 }
 
 void Rocha::salvar()
 {
-    salvarDataBuffer();
-    if (buffer.is_open()) {
-        buffer << " ROCHA " << altura << std::endl;
+    if (buffer) {
+        *buffer << "ROCHA ";
+        salvarDataBuffer();
+        *buffer << altura;
     }
 }
-
 }

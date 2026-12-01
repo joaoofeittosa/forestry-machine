@@ -1,0 +1,5 @@
+LAU	2700
+lau	2700
+Equipe	2500
+ana	2200
+lau e vivi	2100

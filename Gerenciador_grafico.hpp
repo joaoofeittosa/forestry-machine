@@ -5,6 +5,7 @@
 #include <SFML/Window.hpp>
 #include <SFML/System.hpp>
 #include <string>
+#include <vector>
 
 
 namespace forestry {
@@ -32,15 +33,19 @@ public:
 
     float getDeltaTime() const;
     sf::Vector2u getTamanhoJanela() const;
+    sf::Vector2f getTamanhoVista() const;
     void limpar();
     void mostrar();
     void processarEventos();
     bool janelaAberta() const;
+    void solicitarFoco();
     void fechar();
     sf::Vector2i getPosicaoMouse() const;
+    std::vector<char32_t> consumirTextoDigitado();
     void desenharObjeto(const sf::Drawable& d);
 
-    
+private:
+    std::vector<char32_t> textoDigitado;
 };
 
 

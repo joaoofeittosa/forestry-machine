@@ -1,9 +1,10 @@
-<<<<<<< Updated upstream
-=======
 #ifndef MENU_HPP
 #define MENU_HPP
 #include "Ente.hpp"
 #include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace forestry {
 
@@ -11,12 +12,14 @@ class Jogo;
 
 class Menu : public Ente {
 private:
-    enum class ResultadoFase {
-        Nenhum,
-        VitoriaFloresta,
-        VitoriaCaverna,
-        DerrotaFloresta,
-        DerrotaCaverna
+    enum class Estado {
+        Principal,
+        SelecionarJogadores,
+        SelecionarFase,
+        Ranking,
+        NomeEquipe,
+        Resultado,
+        Pausa
     };
 
     Jogo* pJogo;
@@ -41,16 +44,34 @@ private:
     std::optional<sf::Text> rotulos[3];
 
     int selecionada;
+    bool doisJogadoresSelecionado;
     bool antEsq, antDir, antEnter, antClique;
     sf::Vector2i antMouse;
-    ResultadoFase resultadoFase;
+    Estado estado;
+    bool resultadoFaseCaverna;
+    bool resultadoVitoria;
+    int pontosPendentes;
+    std::string nomeEquipe;
+    std::string erroPersistencia;
+    std::vector<std::pair<std::string, int> > pontuacoes;
 
     void posicionar(float largura, float altura);
     void ajustarTexto(sf::Text& t, float larguraMax);
+    void estilizarTexto(sf::Text& t, sf::Color cor, float contorno);
     void centralizarTexto(sf::Text& t, float cx, float cy);
-    void desenharResultado(
-        float largura, float altura, bool faseCaverna, bool venceu);
-    void confirmar();
+    void desenharPlaca(float largura, float altura);
+    void desenharPainel(float largura, float altura, bool fundoCaverna);
+    void desenharResultado(float largura, float altura);
+    void desenharLista(
+        float largura, float altura,
+        const std::vector<std::string>& opcoes,
+        bool sobreJogo = false);
+    void confirmarPrincipal();
+    void confirmarSelecao();
+    void confirmarPausa();
+    void carregarPontuacoes();
+    bool salvarPontuacao();
+    void confirmarNome();
 
 public:
     explicit Menu(Jogo* pJ = nullptr);
@@ -60,6 +81,10 @@ public:
     void mostrarVitoriaFaseCaverna();
     void mostrarDerrotaFaseFloresta();
     void mostrarDerrotaFaseCaverna();
+    void iniciarRegistroPontuacao(
+        int pontos, bool faseCaverna, bool venceu);
+    void mostrarPausa();
+    void desenharPontuacao(int pontos);
     void executar();
 };
 
@@ -93,4 +118,3 @@ public:
     void selecionarOpcao();
 };*/
 #endif
->>>>>>> Stashed changes

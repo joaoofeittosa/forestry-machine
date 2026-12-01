@@ -7,17 +7,15 @@ namespace forestry {
 
 class Espinhos : public Obstaculo {
 private:
-    sf::Texture textura;
+    int danoEspinhos;
 
 public:
-    explicit Espinhos(sf::Vector2f baseEsquerda = sf::Vector2f(0.f, 0.f));
-    ~Espinhos() override;
-
-    void executar() override;
+    Espinhos(sf::Vector2f pos = sf::Vector2f(0.f, 0.f), int danoEspinhos = 25);
+    virtual ~Espinhos();
     void obstaculizar(Jogador* p) override;
+    void executar() override;
     void salvar() override;
 };
 
 }
-
 #endif

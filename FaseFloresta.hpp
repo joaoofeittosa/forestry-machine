@@ -5,25 +5,23 @@
 
 namespace forestry {
 
-    class Jogador;
+class Jogador;
 
-    class FaseFloresta : public Fase {
-    private:
-        Jogador* pJogador1;
-        Jogador* pJogador2;
-        sf::Texture texturaFundo;
+class FaseFloresta : public Fase {
+protected:
+    bool restaurarEntidade(
+        const std::string& tipo, std::istream& entrada) override;
 
-    public:
-        FaseFloresta(Jogador* jogador1, Jogador* jogador2 = nullptr);
-        virtual ~FaseFloresta();
+public:
+    FaseFloresta(
+        Jogador* jogador1, Jogador* jogador2 = nullptr,
+        bool criarConteudo = true);
+    virtual void criarInimigos() override;
+    virtual void criarPlataformas() override;
+    virtual void criarObstaculos() override;
+    virtual void criarCenario() override;
+};
 
-        virtual void executar() override;
-        virtual void criarInimigos() override;   
-        virtual void criarObstaculo() override;  
-        virtual void criarCenario() override;    
-    };
 }
-
 #endif
-
 

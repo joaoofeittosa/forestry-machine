@@ -1,5 +1,6 @@
 #include "Gerenciador_grafico.hpp"
 #include "Ente.hpp"
+#include <cmath>
 #include <optional>
 
 
@@ -45,9 +46,14 @@ void Gerenciador_Grafico::mostrar()
 
 void Gerenciador_Grafico::processarEventos()
 {
+    textoDigitado.clear();
     while (const std::optional<sf::Event> evento = obj.pollEvent()) {
         if (evento->is<sf::Event::Closed>()) {
             obj.close();
+        }
+        if (const sf::Event::TextEntered* texto =
+                evento->getIf<sf::Event::TextEntered>()) {
+            textoDigitado.push_back(texto->unicode);
         }
     }
 }
@@ -62,11 +68,20 @@ sf::Vector2u Gerenciador_Grafico::getTamanhoJanela() const
     return obj.getSize();
 }
 
+sf::Vector2f Gerenciador_Grafico::getTamanhoVista() const
+{
+    return obj.getView().getSize();
+}
+
 bool Gerenciador_Grafico::janelaAberta() const
 {
     return obj.isOpen();
 }
 
+void Gerenciador_Grafico::solicitarFoco()
+{
+    obj.requestFocus();
+}
 
 void Gerenciador_Grafico::fechar()
 {
@@ -79,7 +94,18 @@ void Gerenciador_Grafico::desenharObjeto(const sf::Drawable& d)
 
 sf::Vector2i Gerenciador_Grafico::getPosicaoMouse() const
 {
-    return sf::Mouse::getPosition(obj);
+    const sf::Vector2i posicaoPixel = sf::Mouse::getPosition(obj);
+    const sf::Vector2f posicaoVista = obj.mapPixelToCoords(posicaoPixel);
+    return sf::Vector2i(
+        static_cast<int>(std::lround(posicaoVista.x)),
+        static_cast<int>(std::lround(posicaoVista.y)));
+}
+
+std::vector<char32_t> Gerenciador_Grafico::consumirTextoDigitado()
+{
+    std::vector<char32_t> resultado;
+    resultado.swap(textoDigitado);
+    return resultado;
 }
 
 
