@@ -14,11 +14,14 @@ namespace forestry {
 
     class Fase : public Ente {
     protected:
+        static constexpr int QUANTIDADE_MINIMA_ENTIDADES = 3;
+        static constexpr int QUANTIDADE_MAXIMA_ENTIDADES = 5;
         ListaEntidades listaEntidades;
         std::string nomeFase;
         GerenciadorColisoes gerenciadorColisoes;
         virtual bool restaurarEntidade(
             const std::string& tipo, std::istream& entrada) = 0;
+        int sortearQuantidadeEntidades();
 
     public:
         Fase(const std::string& nome);
@@ -34,7 +37,8 @@ namespace forestry {
         void setChao(Chao* chao);
 
         virtual void criarInimigos() = 0;
-        virtual void criarObstaculo() = 0;
+        virtual void criarPlataformas() = 0;
+        virtual void criarObstaculos() = 0;
         virtual void criarCenario() = 0;
 
         void incluirEntidade(Entidade* pE);

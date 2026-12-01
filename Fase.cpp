@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <random>
 
 namespace forestry {
 
@@ -21,6 +22,14 @@ Fase::Fase(const std::string& nome)
 Fase::~Fase()
 {
     listaEntidades.limpar();
+}
+
+int Fase::sortearQuantidadeEntidades()
+{
+    static std::mt19937 gerador(std::random_device{}());
+    return std::uniform_int_distribution<int>(
+        QUANTIDADE_MINIMA_ENTIDADES,
+        QUANTIDADE_MAXIMA_ENTIDADES)(gerador);
 }
 
 void Fase::executar()

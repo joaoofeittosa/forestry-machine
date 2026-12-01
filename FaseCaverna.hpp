@@ -28,7 +28,8 @@ public:
 
     void executar() override;
     void criarInimigos() override;
-    void criarObstaculo() override;
+    void criarPlataformas() override;
+    void criarObstaculos() override;
     void criarCenario() override;
     void incluirMineiro(Mineiro* mineiro);
     bool todosMineirosDerrotados() const;

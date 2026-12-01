@@ -25,11 +25,6 @@ std::mt19937& geradorAleatorio()
     return gerador;
 }
 
-int sortearQuantidade()
-{
-    return std::uniform_int_distribution<int>(3, 5)(geradorAleatorio());
-}
-
 }
 
 FaseCaverna::FaseCaverna(
@@ -43,7 +38,8 @@ FaseCaverna::FaseCaverna(
     gerenciadorColisoes.setJogador2(pJogador2);
     criarCenario();
     if (criarConteudo) {
-        criarObstaculo();
+        criarPlataformas();
+        criarObstaculos();
         criarInimigos();
     }
 }
@@ -78,7 +74,44 @@ void FaseCaverna::criarCenario()
     pFig = fundo;
 }
 
-void FaseCaverna::criarObstaculo()
+void FaseCaverna::criarObstaculos()
+{
+    const sf::Vector2u janela = pGG->getTamanhoJanela();
+    const float escalaX = static_cast<float>(janela.x) / 1250.f;
+    const float escalaY = static_cast<float>(janela.y) / 700.f;
+    const float linhaDoChao = static_cast<float>(janela.y) - 40.f;
+    const float alturaEspinhos = 97.f * escalaY;
+    struct PosicaoObstaculo {
+        sf::Vector2f posicao;
+        int tipo;
+    };
+    std::vector<PosicaoObstaculo> candidatos = {
+        {{185.f * escalaX, linhaDoChao - alturaEspinhos}, 1},
+        {{397.f * escalaX, linhaDoChao - alturaEspinhos}, 1},
+        {{230.f * escalaX, 0.f}, 2},
+        {{520.f * escalaX, 0.f}, 2},
+        {{840.f * escalaX, 0.f}, 2}
+    };
+    std::shuffle(candidatos.begin(), candidatos.end(), geradorAleatorio());
+
+    const int quantidade = sortearQuantidadeEntidades();
+    for (int i = 0; i < quantidade; ++i) {
+        const PosicaoObstaculo& candidato = candidatos[i];
+        if (candidato.tipo == 0) {
+            incluirEntidade(new Rocha(
+                candidato.posicao, 50, "Assets/Rocha_Caverna.png"));
+        } else if (candidato.tipo == 1) {
+            incluirEntidade(new Espinhos(candidato.posicao));
+        } else {
+            Estalactites* estalactite = new Estalactites(
+                candidato.posicao, 15);
+            estalactite->setJogadores(pJogador1, pJogador2);
+            incluirEntidade(estalactite);
+        }
+    }
+}
+
+void FaseCaverna::criarPlataformas()
 {
     const sf::Vector2u janela = pGG->getTamanhoJanela();
     const float escalaX = static_cast<float>(janela.x) / 1250.f;
@@ -96,27 +129,6 @@ void FaseCaverna::criarObstaculo()
             50,
             "Assets/Rocha_Caverna.png"));
     }
-
-    const float linhaDoChao = static_cast<float>(janela.y) - 40.f;
-    const float alturaEspinhos = 97.f * escalaY;
-    const std::vector<float> posicoesEspinhos = {
-        185.f, 397.f
-    };
-    for (const float x : posicoesEspinhos) {
-        incluirEntidade(new Espinhos(
-            sf::Vector2f(
-                x * escalaX, linhaDoChao - alturaEspinhos)));
-    }
-
-    const std::vector<float> posicoesEstalactites = {
-        230.f, 520.f, 840.f
-    };
-    for (const float x : posicoesEstalactites) {
-        Estalactites* estalactite = new Estalactites(
-            sf::Vector2f(x * escalaX, 0.f), 15);
-        estalactite->setJogadores(pJogador1, pJogador2);
-        incluirEntidade(estalactite);
-    }
 }
 
 void FaseCaverna::criarInimigos()
@@ -132,7 +144,7 @@ void FaseCaverna::criarInimigos()
     const float posicaoCavetronX = std::max(
         0.f, static_cast<float>(janela.x)
             - larguraCavetron - margemCavetron);
-    const int quantidadeMineiros = sortearQuantidade();
+    const int quantidadeMineiros = sortearQuantidadeEntidades();
     const float espaco = (static_cast<float>(janela.x)
         - 2.f * margem - larguraInimigo) / 9.f;
     std::vector<float> posicoesX;

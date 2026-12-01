@@ -21,11 +21,6 @@ std::mt19937& geradorAleatorio()
     return gerador;
 }
 
-int sortearQuantidade()
-{
-    return std::uniform_int_distribution<int>(3, 5)(geradorAleatorio());
-}
-
 }
 
 FaseFloresta::FaseFloresta(
@@ -38,7 +33,8 @@ FaseFloresta::FaseFloresta(
     gerenciadorColisoes.setJogador2(pJogador2);
     criarCenario();
     if (criarConteudo) {
-        criarObstaculo();
+        criarPlataformas();
+        criarObstaculos();
         criarInimigos();
     }
 }
@@ -68,7 +64,39 @@ void FaseFloresta::criarCenario() {
     pFig = fundo;   
 }
 
-void FaseFloresta::criarObstaculo() {
+void FaseFloresta::criarObstaculos() {
+    const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
+    const float escalaX = static_cast<float>(tamanhoJanela.x) / 1250.f;
+    const float escalaY = static_cast<float>(tamanhoJanela.y) / 700.f;
+    const float linhaDoChao = static_cast<float>(tamanhoJanela.y) - 40.f;
+    const float alturaEspinhos = 97.f;
+    struct PosicaoObstaculo {
+        sf::Vector2f posicao;
+        bool espinhos;
+    };
+
+    std::vector<PosicaoObstaculo> candidatos = {
+        {{650.f * escalaX, linhaDoChao - alturaEspinhos}, true},
+        {{850.f * escalaX, linhaDoChao - alturaEspinhos}, true},
+        {{1010.f * escalaX, linhaDoChao - alturaEspinhos}, true},
+        {{470.f * escalaX, linhaDoChao - alturaEspinhos}, true},
+        {{960.f * escalaX, linhaDoChao - alturaEspinhos}, true}
+    };
+    std::shuffle(candidatos.begin(), candidatos.end(), geradorAleatorio());
+
+    const int quantidade = sortearQuantidadeEntidades();
+    for (int i = 0; i < quantidade; ++i) {
+        const PosicaoObstaculo& candidato = candidatos[i];
+        if (candidato.espinhos) {
+            incluirEntidade(new Espinhos(candidato.posicao));
+        } else {
+            incluirEntidade(new Rocha(
+                candidato.posicao, 50, "Assets/Rocha_Floresta.PNG"));
+        }
+    }
+}
+
+void FaseFloresta::criarPlataformas() {
     const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
     const float escalaX = static_cast<float>(tamanhoJanela.x) / 1250.f;
     const float escalaY = static_cast<float>(tamanhoJanela.y) / 700.f;
@@ -78,20 +106,12 @@ void FaseFloresta::criarObstaculo() {
         sf::Vector2f(345.f, 555.f),
         sf::Vector2f(1150.f, 555.f)
     };
+
     for (const sf::Vector2f& referencia : plataformas) {
         incluirEntidade(new Rocha(
             sf::Vector2f(referencia.x * escalaX, referencia.y * escalaY),
-            50, "Assets/Rocha_Floresta.PNG"));
-    }
-
-    const float linhaDoChao = static_cast<float>(tamanhoJanela.y) - 40.f;
-    const float alturaEspinhos = 97.f;
-    const std::vector<float> posicoesEspinhos = {
-        650.f, 850.f, 1010.f
-    };
-    for (const float x : posicoesEspinhos) {
-        incluirEntidade(new Espinhos(
-            sf::Vector2f(x * escalaX, linhaDoChao - alturaEspinhos)));
+            50,
+            "Assets/Rocha_Floresta.PNG"));
     }
 }
 
@@ -99,9 +119,10 @@ void FaseFloresta::criarInimigos() {
     const sf::Vector2u tamanhoJanela = pGG->getTamanhoJanela();
     const float linhaDosPes = static_cast<float>(tamanhoJanela.y) - 40.f;
     const float alturaInimigo = 120.f;
-    const int quantidadeGnomos = sortearQuantidade();
-    const int quantidadeMineiros = sortearQuantidade();
-    const int totalInimigos = quantidadeGnomos + quantidadeMineiros;
+    const int totalInimigos = sortearQuantidadeEntidades();
+    std::uniform_int_distribution<int> distribuir(0, totalInimigos);
+    const int quantidadeGnomos = distribuir(geradorAleatorio());
+    const int quantidadeMineiros = totalInimigos - quantidadeGnomos;
     const float margem = 16.f;
     const float larguraInimigo = 120.f;
     const float espaco = (static_cast<float>(tamanhoJanela.x)
