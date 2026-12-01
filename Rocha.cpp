@@ -2,11 +2,19 @@
 #include "Jogador.hpp"
 #include <algorithm>
 #include <iostream>
+#include <random>
 
 namespace forestry {
 
 namespace {
 const float LARGURA_ROCHA = 130.f;
+
+bool ocorrerDanoDaPlataforma()
+{
+    static std::mt19937 gerador(std::random_device{}());
+    return std::uniform_int_distribution<int>(
+        1, 1000000)(gerador) == 1;
+}
 }
 
 Rocha::Rocha(
@@ -60,8 +68,8 @@ void Rocha::obstaculizar(Jogador* p)
             peAnterior <= limitesRocha.position.y + 1.f
             && peAtual >= limitesRocha.position.y - 1.f
             && sobrepoeHorizontalmente;
-        if (pousouNaRocha) {
-            p->recuperarVida(5);
+        if (pousouNaRocha && ocorrerDanoDaPlataforma()) {
+            p->receberDano(5);
         }
     }
 
